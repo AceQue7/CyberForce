@@ -98,6 +98,17 @@ table.stk,.stk tbody,.stk tfoot,.stk thead,.stk tr,.stk td{display:block;width:1
 .stk td:not([data-l]),.stk td[data-l=""]{padding-left:0}
 }
 .msl{max-height:220px;overflow-y:auto;display:grid;margin-top:4px;border-top:1px solid var(--bd)}.ms .chk{min-height:36px;cursor:pointer}.ms input,[data-sel],#sa{width:18px;height:18px;flex:none}
+.num{white-space:nowrap}th.num{text-align:right}
+.grid2{margin-bottom:16px}.grid2>.card{min-width:0}
+input:not([type=checkbox]):not([type=radio]),select:not([multiple]){min-height:40px}
+.row>label.mu{display:inline-flex;align-items:center;gap:6px}
+@media screen and (min-width:601px){
+td.act,th.act{text-align:right;width:1%;white-space:nowrap}
+td.pick,th.pick{width:44px;text-align:center}
+th.mid,td.mid{text-align:center}
+}
+.ps table{table-layout:fixed}.ps td:last-child:not(:first-child){text-align:right;width:180px}.ps td{overflow-wrap:anywhere}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;flex:none;margin:0;padding:0;vertical-align:middle;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 @media print{:root{--bg:#fff;--glass:#fff;--sf:#fff;--pop:#fff;--tx:#000;--mu:#555;--bd:#ccc;--edge:#ccc;--sh:none}body::before{display:none}*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body *{visibility:hidden}.printable,.printable *{visibility:visible}.printable{position:absolute;left:0;top:0;width:100%;box-shadow:none}dialog{border:0;max-height:none;overflow:visible;box-shadow:none}.noprint{display:none!important}}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
@@ -432,8 +443,8 @@ async function vTeam(host){
   host.innerHTML=head('Team','People you are authorised to see')+(staff()?`<div class="banner i">Employees create their own account on the sign-in page. New accounts appear below under “Pending approval” until you approve them.</div>`:'')+(pend.length&&staff()?`<div class="card"><h2>Pending approval (${pend.length})</h2><div id="pd"></div></div>`:'')+'<div class="card"><div id="tm"></div></div>';
   if(pend.length&&staff())dt($('#pd'),[{l:'Name',k:'full_name'},{l:'Email',k:'email'},{l:'Signed up',v:x=>x.created_at,r:x=>fmt(x.created_at)},{l:'',s:false,r:x=>ab('ap','Review',x,'s')}],pend,{search:false,on:{ap:x=>modal('Approve '+x.full_name,[{n:'role',l:'Primary role',t:'select',o:[['employee','Employee'],['manager','Manager'],['hr','HR'],['finance','Finance'],...(has('owner')?[['owner','Owner']]:[])]},{n:'dept',l:'Department',t:'select',blank:'None',o:dopt()},{n:'title',l:'Job title'}],
     async v=>{const r=await rpc('approve_user',{p_user:x.id,p_role:v.role,p_dept:v.dept,p_title:v.title},'Employee approved');if(r.err)return false;vTeam(host)},{ok:'Approve'})}});
-  dt($('#tm'),[{l:'Name',v:x=>x.full_name,r:x=>`<b>${esc(x.full_name)}</b><br><span class="mu">${esc(x.email)}</span>`},{l:'ID',k:'employee_no'},{l:'Department',v:x=>x.departments?.name||'',r:x=>esc(x.departments?.name||'—')},{l:'Title',k:'job_title'},{l:'Status',k:'status',r:x=>bdg(x.status)},{l:'Roles',v:x=>rls(x.id).join(', '),r:x=>esc(rls(x.id).join(', ')||'employee')},...(staff()?[{l:'Telegram',v:x=>T.has(x.id)?'linked':'not linked',r:x=>T.has(x.id)?bdg('active'):'<span class="mu">—</span>'}]:[]),{l:'',s:false,r:x=>ab('o','Open',x)}],emp,
-    {csv:'team',ps:15,empty:'No employees.',filters:[{id:'d',l:'Department',o:dopt(),t:(x,v)=>x.department_id===v},{id:'s',l:'Status',o:['active','probation','on_leave','suspended','resigned','terminated'].map(x=>[x,x.replace('_',' ')]),t:(x,v)=>x.status===v}],on:{o:x=>empDlg(x.id,host)}})}
+  dt($('#tm'),[{l:'Name',v:x=>x.full_name,r:x=>`<b>${esc(x.full_name)}</b><br><span class="mu">${esc(x.email)}</span>`},{l:'ID',k:'employee_no'},{l:'Department',v:x=>x.departments?.name||'',r:x=>esc(x.departments?.name||'—')},{l:'Title',k:'job_title'},{l:'Status',k:'status',r:x=>bdg(x.status)},{l:'Roles',v:x=>rls(x.id).join(', '),r:x=>esc(rls(x.id).join(', ')||'employee')},...(staff()?[{l:'Telegram',v:x=>T.has(x.id)?'linked':'not linked',r:x=>T.has(x.id)?bdg('active'):'<span class="mu">—</span>'}]:[]),{l:'',s:false,r:x=>ab('o','View',x)+(staff()?' '+ab('ed','Edit',x):'')}],emp,
+    {csv:'team',ps:15,empty:'No employees.',filters:[{id:'d',l:'Department',o:dopt(),t:(x,v)=>x.department_id===v},{id:'s',l:'Status',o:['active','probation','on_leave','suspended','resigned','terminated'].map(x=>[x,x.replace('_',' ')]),t:(x,v)=>x.status===v}],on:{o:x=>empDlg(x.id,host),ed:async x=>{await empDlg(x.id,host);$$('dialog [data-x=edit]').pop()?.click()}}})}
 async function empDlg(id,host){
   const[pr,hist,priv,esa,rl]=await Promise.all([ok(sb.from('profiles').select('*,departments!profiles_department_id_fkey(name)').eq('id',id).single()),staff()?ok(sb.from('employment_history').select('*').eq('user_id',id).order('created_at',{ascending:false})):[],staff()?ok(sb.from('employee_private').select('*').eq('user_id',id).maybeSingle()):null,ok(sb.from('employee_schedule_assignments').select('effective_from,effective_to,work_schedules(name)').eq('user_id',id).order('effective_from',{ascending:false})),ok(sb.from('user_roles').select('role').eq('user_id',id))]);
   if(!pr)return;const cur=(esa||[]).find(a=>a.effective_from<=todayMY()&&(!a.effective_to||a.effective_to>=todayMY()));const rr=(rl||[]).map(x=>x.role);
@@ -745,13 +756,6 @@ reg('tools','Owner tools','Manage',()=>has('owner'),async m=>{
   if(names.length)show();
 });
 
-/* Team directory */
-reg('team','Team','Me',()=>1,async m=>{
-  await load(true);
-  m.innerHTML=head('Team','Find your colleagues.')+'<div class="card"><div id="tl"></div></div>';
-  dt($('#tl'),[{l:'Name',k:'full_name'},{l:'Job title',k:'job_title'},{l:'Department',v:x=>x.departments?.name||''},{l:'Email',k:'email',r:x=>x.email?`<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>`:'—'}],members(),{ps:20});
-});
-
 /* Dashboard: next public holiday + personal notes */
 const dash0=VIEWS.dash.fn;
 VIEWS.dash.fn=async m=>{await dash0(m);
@@ -769,7 +773,7 @@ function quickFind(){
   if(!$('aside')||$('dialog'))return;
   const d=dlg('<div class="dp"><h2>Quick search</h2><input type="search" placeholder="Page or colleague…" aria-label="Search"><div class="fg" style="margin:12px 0 0;gap:4px"></div></div>'),i=$('input',d),o=$('.fg',d);
   const draw=()=>{const q=i.value.toLowerCase();
-    const items=ORDER.filter(id=>VIEWS[id].ok()).map(id=>[VIEWS[id].l,id]).concat(q?members().map(p=>[p.full_name,'team']):[]).filter(x=>String(x[0]).toLowerCase().includes(q)).slice(0,8);
+    const items=ORDER.filter(id=>VIEWS[id].ok()).map(id=>[VIEWS[id].l,id]).concat(q&&VIEWS.team.ok()?members().map(p=>[p.full_name,'team']):[]).filter(x=>String(x[0]).toLowerCase().includes(q)).slice(0,8);
     o.innerHTML=items.map(([l,id])=>`<button type="button" class="btn o" data-go="${id}" style="text-align:left">${esc(l)}</button>`).join('')||'<span class="mu">No match.</span>';
     $$('[data-go]',o).forEach(b=>b.onclick=()=>{d.close();go(b.dataset.go)})};
   i.oninput=draw;i.onkeydown=e=>{if(e.key==='Enter')$('[data-go]',o)?.click()};draw();i.focus()}
@@ -789,6 +793,14 @@ function stackTables(){
     const h=t.rows[0];if(!h||!h.querySelector('th'))return;
     t.classList.add('stk');if(h.parentNode.tagName!=='THEAD')h.classList.add('hr');
     const L=[...h.cells].map(c=>c.textContent.trim());
+    [...h.cells].forEach((th,i)=>{
+      const col=[...t.rows].slice(1).filter(r=>r.cells.length===h.cells.length).map(r=>r.cells[i]);if(!col.length)return;
+      const every=f=>col.every(f),mark=k=>[th,...col].forEach(c=>c.classList.add(k));
+      if(every(c=>c.classList.contains('num')))mark('num');
+      else if(!L[i]&&every(c=>c.querySelector('[data-sel]')||!c.innerHTML))mark('pick');
+      else if(every(c=>c.querySelector('button')&&!c.querySelector('input,select')&&[...c.childNodes].every(n=>n.nodeName==='BUTTON'||!n.textContent.trim()))&&i===h.cells.length-1)mark('act');
+      else if(i&&every(c=>c.querySelector('input[type=checkbox]')))mark('mid');
+    });
     [...t.rows].slice(1).forEach(r=>{let i=0;[...r.cells].forEach(c=>{const v=c.colSpan>1?'':L[i]||'';if(c.dataset.l!==v)c.dataset.l=v;i+=c.colSpan})})
   })
 }
