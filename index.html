@@ -97,6 +97,7 @@ table.stk,.stk tbody,.stk tfoot,.stk thead,.stk tr,.stk td{display:block;width:1
 .stk td::before{content:attr(data-l);position:absolute;left:0;top:7px;width:38%;color:var(--mu);font-size:12px;font-weight:500}
 .stk td:not([data-l]),.stk td[data-l=""]{padding-left:0}
 }
+.msl{max-height:220px;overflow-y:auto;display:grid;margin-top:4px;border-top:1px solid var(--bd)}.ms .chk{min-height:36px;cursor:pointer}.ms input,[data-sel],#sa{width:18px;height:18px;flex:none}
 @media print{:root{--bg:#fff;--glass:#fff;--sf:#fff;--pop:#fff;--tx:#000;--mu:#555;--bd:#ccc;--edge:#ccc;--sh:none}body::before{display:none}*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body *{visibility:hidden}.printable,.printable *{visibility:visible}.printable{position:absolute;left:0;top:0;width:100%;box-shadow:none}dialog{border:0;max-height:none;overflow:visible;box-shadow:none}.noprint{display:none!important}}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
@@ -149,17 +150,19 @@ function fld(f){const req=f.r?' required':'',v=f.v??'';let inp;
     case 'checkbox':return `<label class="chk"><input type="checkbox" name="${f.n}"${v?' checked':''}> ${esc(f.l)}</label>`;
     case 'checks':return `<fieldset class="chks"><legend>${esc(f.l)}</legend>${f.o.map(([a,b])=>`<label class="chip"><input type="checkbox" name="${f.n}" value="${esc(a)}"${(f.v||[]).map(String).includes(String(a))?' checked':''}>${esc(b)}</label>`).join('')}</fieldset>`;
     case 'select':inp=`<select name="${f.n}"${req}>${f.blank?`<option value="">${esc(f.blank)}</option>`:''}${f.o.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;break;
-    case 'multi':inp=`<select name="${f.n}" multiple size="${Math.min(6,Math.max(3,f.o.length))}">${f.o.map(([a,b])=>`<option value="${esc(a)}"${(f.v||[]).includes(a)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;break;
+    case 'multi':return `<fieldset class="chks ms"><legend>${esc(f.l)}${f.r?' *':''}</legend><label class="chk"><input type="checkbox" data-all> <b>Select all</b></label><div class="msl">${f.o.map(([a,b])=>`<label class="chk"><input type="checkbox" name="${f.n}" value="${esc(a)}"${(f.v||[]).map(String).includes(String(a))?' checked':''}> ${esc(b)}</label>`).join('')||'<span class="mu">Nothing to select.</span>'}</div></fieldset>`;
     case 'textarea':inp=`<textarea name="${f.n}" rows="${f.rows||3}"${req}${f.ph?` placeholder="${esc(f.ph)}"`:''}>${esc(v)}</textarea>`;break;
     case 'file':inp=`<input type="file" name="${f.n}">`;break;
     default:inp=`<input name="${f.n}" type="${f.t||'text'}" value="${esc(v)}"${req}${f.step?` step="${f.step}"`:''}${f.min!=null?` min="${f.min}"`:''}${f.max!=null?` max="${f.max}"`:''}${f.ph?` placeholder="${esc(f.ph)}"`:''}>`}
   return `<label class="fl"><span>${esc(f.l)}${f.r?' *':''}</span>${inp}${f.h?`<small class="mu">${esc(f.h)}</small>`:''}</label>`}
+const msSync=fs=>{const b=$$('.msl input',fs),a=$('[data-all]',fs),n=b.filter(x=>x.checked).length;a.checked=!!n&&n===b.length;a.indeterminate=n>0&&n<b.length};
+document.addEventListener('change',e=>{const fs=e.target.closest('.ms');if(!fs)return;if(e.target.matches('[data-all]'))$$('.msl input',fs).forEach(x=>x.checked=e.target.checked);msSync(fs)});
 function modal(title,fields,onSubmit,o={}){
   const d=dlg(`<form class="mf"><h2>${esc(title)}</h2><div class="fg">${fields.map(fld).join('')}</div><div class="row end"><button type="button" class="btn o" data-x>Cancel</button><button class="btn">${esc(o.ok||'Save')}</button></div></form>`,o.wide);
-  $('[data-x]',d).onclick=()=>d.close();
+  $('[data-x]',d).onclick=()=>d.close();$$('.ms',d).forEach(msSync);
   $('form',d).onsubmit=async e=>{e.preventDefault();const b=$('.btn:not(.o)',d);b.disabled=true;const v={};
     for(const f of fields){if(f.t==='info')continue;const el=e.target.elements[f.n];
-      if(f.t==='checkbox')v[f.n]=el.checked;else if(f.t==='checks')v[f.n]=$$(`[name="${f.n}"]:checked`,d).map(x=>x.value);else if(f.t==='multi')v[f.n]=[...el.selectedOptions].map(x=>x.value);
+      if(f.t==='checkbox')v[f.n]=el.checked;else if(f.t==='checks')v[f.n]=$$(`[name="${f.n}"]:checked`,d).map(x=>x.value);else if(f.t==='multi'){v[f.n]=$$(`[name="${f.n}"]:checked`,d).map(x=>x.value);if(f.r&&!v[f.n].length){toast('Select at least one: '+f.l,1);b.disabled=false;return}}
       else if(f.t==='file')v[f.n]=el.files[0]||null;else if(f.t==='number')v[f.n]=el.value===''?null:Number(el.value);else v[f.n]=el.value===''?null:el.value}
     let res;try{res=await onSubmit(v,d)}catch(er){toast(er.message||String(er),1);res=false}
     b.disabled=false;if(res!==false)d.close()};
@@ -340,7 +343,7 @@ async function vTasks(host){
     {l:'Priority',k:'priority',r:t=>bdg(t.priority)},{l:'Due',v:t=>t.due_at||'9',r:t=>t.due_at?fmt(t.due_at)+(t.overdue?' '+bdg('overdue'):''):'—'},{l:'Status',k:'status',r:t=>bdg(t.status)},{l:'',s:false,r:t=>ab('open','Open',t)}],rows,
     {csv:'tasks',empty:'No tasks yet.',filters:[{id:'s',l:'Status',o:ST.map(s=>[s,s.replace(/_/g,' ')]),t:(t,v)=>t.status===v},{id:'p',l:'Priority',o:['low','medium','high','urgent'].map(x=>[x,x]),t:(t,v)=>t.priority===v},
       {id:'w',l:'Scope',o:[['mine','Assigned to me'],['created','Created by me'],['overdue','Overdue'],['review','Awaiting review']],t:(t,v)=>v==='mine'?t.task_assignees.some(a=>a.user_id===me.id):v==='created'?t.created_by===me.id:v==='overdue'?t.overdue:['submitted','under_review'].includes(t.status)}],on:{open:t=>taskDlg(t.id)}});
-  if(canNew)$('#nt').onclick=()=>modal('New task',[{n:'title',l:'Title',r:1},{n:'desc',l:'Description',t:'textarea'},{n:'crit',l:'Completion criteria',t:'textarea',h:'What must be true for this to be approved?'},{n:'prio',l:'Priority',t:'select',o:[['low','Low'],['medium','Medium'],['high','High'],['urgent','Urgent']],v:'medium'},{n:'due',l:'Deadline (Malaysia time)',t:'datetime-local'},{n:'dept',l:'Department',t:'select',blank:'None',o:dopt()},{n:'who',l:'Assign to',t:'multi',o:popt(),h:'Hold Ctrl/Cmd to select several'}],
+  if(canNew)$('#nt').onclick=()=>modal('New task',[{n:'title',l:'Title',r:1},{n:'desc',l:'Description',t:'textarea'},{n:'crit',l:'Completion criteria',t:'textarea',h:'What must be true for this to be approved?'},{n:'prio',l:'Priority',t:'select',o:[['low','Low'],['medium','Medium'],['high','High'],['urgent','Urgent']],v:'medium'},{n:'due',l:'Deadline (Malaysia time)',t:'datetime-local'},{n:'dept',l:'Department',t:'select',blank:'None',o:dopt()},{n:'who',l:'Assign to',t:'multi',o:popt(),h:''}],
     async v=>{if(!v.who.length)throw new Error('Assign at least one employee');const r=await rpc('create_task',{p_title:v.title,p_desc:v.desc,p_criteria:v.crit,p_priority:v.prio,p_due:v.due?new Date(v.due+':00+08:00').toISOString():null,p_dept:v.dept,p_assignees:v.who},'Task created');if(r.err)return false;vTasks(host)},{ok:'Create task'})}
 async function taskDlg(id){
   const[t,as,subs,revs,coms,evs,cr]=await Promise.all([ok(sb.from('tasks').select('*').eq('id',id).single()),ok(sb.from('task_assignees').select('user_id').eq('task_id',id)),ok(sb.from('task_submissions').select('*').eq('task_id',id).order('created_at')),ok(sb.from('task_reviews').select('*').eq('task_id',id).order('created_at')),ok(sb.from('task_comments').select('*').eq('task_id',id).order('created_at')),ok(sb.from('task_events').select('*').eq('task_id',id).order('created_at')),rpc('can_review_task',{t:id})]);
@@ -711,11 +714,15 @@ reg('tools','Owner tools','Manage',()=>has('owner'),async m=>{
   const{data:T,error}=await sb.rpc('owner_tables');
   if(error){m.innerHTML=head('Owner tools','')+`<div class="banner">Run owner.sql once in the Supabase SQL Editor, then reload. (${esc(error.message)})</div>`;return}
   const names=T.map(x=>typeof x==='string'?x:x.owner_tables),label=t=>t.replace(/_/g,' ');
-  m.innerHTML=head('Owner tools','Edit or delete any record. Deleting also removes records that depend on it and cannot be undone.','<button class="btn o" id="bk">Download backup</button>')+`<div class="card"><label class="fl"><span>Data type</span><select id="ot">${names.map(t=>`<option value="${esc(t)}"${t===TAB.ot?' selected':''}>${esc(label(t))}</option>`).join('')}</select></label><div id="ol" style="margin-top:12px"></div></div>`;
+  m.innerHTML=head('Owner tools','Edit or delete any record. Deleting also removes records that depend on it and cannot be undone.','<button class="btn o" id="bk">Download backup</button>')+`<div class="card"><label class="fl"><span>Data type</span><select id="ot">${names.map(t=>`<option value="${esc(t)}"${t===TAB.ot?' selected':''}>${esc(label(t))}</option>`).join('')}</select></label><div class="row" style="margin-top:12px"><label class="chk"><input type="checkbox" id="sa"> Select all</label><span class="mu" id="sn"></span><span class="sp"></span><button class="btn d" id="dm" disabled>Delete selected</button></div><div id="ol" style="margin-top:12px"></div></div>`;
   const list=async t=>{const d=await ok(sb.rpc('owner_list',{t}));return d&&d.map(x=>x&&x.owner_list||x)};
-  const show=async()=>{const t=TAB.ot=$('#ot').value,h=$('#ol');h.innerHTML=skel();const rows=await list(t);if(!rows){h.innerHTML='';return}
+  const show=async()=>{const t=TAB.ot=$('#ot').value,h=$('#ol');h.innerHTML=skel();const sel=new Set(),sa=$('#sa'),dm=$('#dm');let tb;
+    const own=r=>t==='profiles'&&r.id===me.id;
+    const sync=()=>{const a=tb?tb.view().filter(r=>!own(r)):[],n=a.filter(r=>sel.has(String(r.id))).length;sa.checked=!!n&&n===a.length;sa.indeterminate=n>0&&n<a.length;dm.disabled=!sel.size;$('#sn').textContent=sel.size?sel.size+' selected':''};
+    sa.disabled=true;sync();
+    const rows=await list(t);if(!rows){h.innerHTML='';return}if(t!==$('#ot').value)return;
     const txt=r=>Object.entries(r).filter(([k,v])=>v!=null&&v!==''&&!['id','_i','company_id','created_at','updated_at'].includes(k)&&typeof v!=='object').map(([k,v])=>k==='user_id'?person(v)?.full_name||'':/^[0-9a-f-]{36}$/.test(v)?'':v).filter(x=>x!=='').slice(0,4).join(' · ')||String(r.id);
-    dt(h,[{l:'Record',v:txt},{l:'Created',k:'created_at',r:r=>fdate(r.created_at)},{l:'',s:false,r:r=>ab('e','Edit',r)+' '+ab('d','Delete',r,'d')}],rows,{on:{
+    tb=dt(h,[{l:'',s:false,r:r=>own(r)?'':`<input type="checkbox" data-sel="${esc(r.id)}" aria-label="Select"${sel.has(String(r.id))?' checked':''}>`},{l:'Record',v:txt},{l:'Created',k:'created_at',r:r=>fdate(r.created_at)},{l:'',s:false,r:r=>ab('e','Edit',r)+' '+ab('d','Delete',r,'d')}],rows,{on:{
       e:x=>{const keys=Object.keys(x).filter(k=>!['id','company_id','user_id','created_at','updated_at','_i'].includes(k));
         const str=v=>v==null?'':typeof v==='object'?JSON.stringify(v):String(v);
         modal('Edit '+label(t),keys.map(k=>({n:k,l:label(k),v:str(x[k])})),async v=>{const patch={};
@@ -724,7 +731,14 @@ reg('tools','Owner tools','Manage',()=>has('owner'),async m=>{
           const r=await rpc('owner_update',{t,rid:String(x.id),patch},'Saved');if(r.err)return false;C.t=0;await load(true);show()})},
       d:x=>modal('Delete this record?',[{t:'info',l:esc(txt(x))+'. Linked records will be deleted too.'},{n:'c',l:'Type DELETE to confirm',r:1}],async v=>{
         if(v.c!=='DELETE'){toast('Type DELETE in capital letters',1);return false}
-        const r=await rpc('owner_delete',{t,rid:String(x.id)},'Deleted');if(r.err)return false;await load(true);show()},{ok:'Delete'})}})};
+        const r=await rpc('owner_delete',{t,rid:String(x.id)},'Deleted');if(r.err)return false;await load(true);show()},{ok:'Delete'})}});
+    sa.disabled=false;sync();
+    h.onchange=e=>{const c=e.target.dataset.sel;if(c){e.target.checked?sel.add(c):sel.delete(c)}sync()};
+    h.oninput=sync;
+    sa.onchange=()=>{tb.view().filter(r=>!own(r)).forEach(r=>sa.checked?sel.add(String(r.id)):sel.delete(String(r.id)));tb.draw();sync()};
+    dm.onclick=()=>modal(`Delete ${sel.size} record(s)?`,[{t:'info',l:'Includes selections on other pages or hidden by search. Linked records will be deleted too.'},{n:'c',l:'Type DELETE to confirm',r:1}],async v=>{
+      if(v.c!=='DELETE'){toast('Type DELETE in capital letters',1);return false}
+      const r=await rpc('owner_delete_many',{t,rids:[...sel]});if(r.err)return false;toast(r.data+' deleted');await load(true);show()},{ok:'Delete'})};
   $('#ot').onchange=show;
   $('#bk').onclick=async e=>{e.target.disabled=true;const out={};for(const t of names){const d=await list(t);if(!d){e.target.disabled=false;return toast('Backup failed at '+t,1)}out[t]=d}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='backup-'+todayMY()+'.json';a.click();e.target.disabled=false};
