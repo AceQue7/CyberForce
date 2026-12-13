@@ -140,8 +140,9 @@ const kpi=(l,v,hint)=>`<div class="kpi"><span>${esc(l)}</span><div>${v}</div>${h
 const ab=(a,l,r,c='o s')=>{const key=r.id??r.user_id??r._i,who=r.full_name||r.name||r.title||person(r.user_id)?.full_name||key;return`<button type="button" class="btn ${c}" data-a="${a}" data-r="${r._i}" data-id="${esc(key)}" data-testid="${a}-${esc(key)}" aria-label="${esc(l+' '+who)}">${l}</button>`};
 
 /* reference data */
-let me,roles=[],company,view='dash';const C={people:[],depts:[],t:0};
+let me,roles=[],company,view='dash',deptAccess=false;const C={people:[],depts:[],t:0};
 const has=r=>roles.includes(r),staff=()=>has('owner')||has('hr');
+const canTeam=()=>staff()||deptAccess;
 async function load(force){if(force||Date.now()-C.t>45000){const[p,d]=await Promise.all([ok(sb.from('profiles').select('*,departments!profiles_department_id_fkey(name)').order('full_name').order('id')),ok(sb.from('departments').select('id,name').order('name').order('id'))]);C.people=p||C.people;C.depts=d||C.depts;C.t=Date.now()}}
 const person=id=>C.people.find(x=>x.id===id),pname=id=>esc(person(id)?.full_name||'—'),dname=id=>esc(C.depts.find(x=>x.id===id)?.name||'—');
 const members=()=>C.people.filter(x=>x.company_id&&['active','probation','on_leave'].includes(x.status));
@@ -249,6 +250,7 @@ async function boot(){
   const{data:{user}}=await sb.auth.getUser();if(!user)return loginView();
   me=await ok(sb.from('profiles').select('*').eq('id',user.id).single());if(!me)return loginView();
   roles=((await ok(sb.from('user_roles').select('role').eq('user_id',user.id)))||[]).map(r=>r.role);
+  deptAccess=false;if(me?.department_id){const{data}=await sb.from('departments').select('*').eq('id',me.department_id).maybeSingle();deptAccess=!!data?.team_access}
   if(!me.company_id)return pending();
   if(['suspended','resigned','terminated'].includes(me.status))return pending('Your account is '+me.status+'. Contact HR if you think this is a mistake.');
   company=await ok(sb.from('companies').select('*').single());await load(true);shell();unread();route()}
@@ -434,7 +436,7 @@ async function pfAll(p){const r=(await ok(sb.from('performance_reviews').select(
   dt(p,[{l:'Employee',v:x=>person(x.user_id)?.full_name||'',r:x=>pname(x.user_id)},{l:'Department',v:x=>person(x.user_id)?.departments?.name||''},{l:'Period',v:x=>x.period_start,r:x=>`${fdate(x.period_start)} – ${fdate(x.period_end)}`},{l:'Score',n:1,v:x=>Number(x.score),r:x=>x.score+'%'},{l:'Acknowledged',v:x=>x.acknowledged_at||'',r:x=>x.acknowledged_at?bdg('acknowledged'):bdg('pending')},{l:'',s:false,r:x=>ab('v','Details',x)}],r,{csv:'performance-reviews',empty:'No reviews yet.',filters:[{id:'d',l:'Department',o:dopt(),t:(x,v)=>person(x.user_id)?.department_id===v}],on:{v:x=>reviewDlg(x,false)}})}
 
 /* ===== Team ===== */
-reg('team','Team','Manage',()=>staff()||has('manager')||has('finance'),vTeam);
+reg('team','Team','Manage',canTeam,vTeam);
 async function vTeam(host){
   await load(true);
   const[rl,tg]=await Promise.all([ok(sb.from('user_roles').select('*')),staff()?rpc('telegram_linked_users'):{data:[]}]);
@@ -461,13 +463,18 @@ async function empDlg(id,host){
   $$('[data-x]',d).forEach(b=>b.onclick=()=>A[b.dataset.x]())}
 
 /* ===== Departments ===== */
-reg('depts','Departments','Manage',()=>staff()||has('manager')||has('finance'),vDepts);
+reg('depts','Departments','Manage',canTeam,vDepts);
 async function vDepts(host){
   await load(true);
   const[dm,tk,kp]=await Promise.all([ok(sb.from('department_managers').select('*')),ok(sb.from('tasks').select('department_id,status,due_at')),ok(sb.from('kpi_definitions').select('department_id').eq('active',true))]);
   const M=dm||[];const rows=C.depts.map(d=>({...d,members:members().filter(p=>p.department_id===d.id),mgrs:M.filter(x=>x.department_id===d.id),open:(tk||[]).filter(t=>t.department_id===d.id&&!['completed','cancelled'].includes(t.status)).length,kpis:(kp||[]).filter(k=>k.department_id===d.id).length}));
-  host.innerHTML=head('Departments','Multiple managers per department are supported',staff()?'<button class="btn" id="nd">New department</button>':'')+'<div class="card" id="dl"></div>';
+  host.innerHTML=head('Departments','Multiple managers per department are supported',(has('owner')?'<button class="btn o" id="ac">Who can access</button> ':'')+(staff()?'<button class="btn" id="nd">New department</button>':''))+'<div class="card" id="dl"></div>';
   dt($('#dl'),[{l:'Department',k:'name',r:d=>`<b>${esc(d.name)}</b>`},{l:'Members',n:1,v:d=>d.members.length,r:d=>d.members.length},{l:'Managers',v:d=>d.mgrs.length,r:d=>esc(d.mgrs.map(m=>person(m.user_id)?.full_name).join(', ')||'—')},{l:'Open tasks',n:1,k:'open'},{l:'KPIs',n:1,k:'kpis'},{l:'',s:false,r:d=>ab('o','Open',d)}],rows,{empty:'No departments yet.',search:false,on:{o:d=>deptDlg(d,host)}});
+  if(has('owner'))$('#ac').onclick=async()=>{const{data,error}=await sb.from('departments').select('*').order('name');
+    if(error||(data.length&&!('team_access'in data[0])))return toast('Run access.sql in Supabase first',1);
+    modal('Who can access Team & Departments',[{t:'info',l:'Owner and HR always have access. Staff in the ticked departments can view. Editing still needs the HR role.'},{n:'d',l:'Departments',t:'multi',o:data.map(x=>[x.id,x.name]),v:data.filter(x=>x.team_access).map(x=>x.id)}],async v=>{
+      for(const x of data){const want=v.d.includes(String(x.id));if(want!==x.team_access){const{error}=await sb.from('departments').update({team_access:want}).eq('id',x.id);if(error){toast(error.message,1);return false}}}
+      toast('Access updated')})};
   if(staff())$('#nd').onclick=()=>modal('New department',[{n:'name',l:'Name',r:1,ph:'e.g. Customer Service'}],async v=>{const{error}=await sb.from('departments').insert({company_id:me.company_id,name:v.name.trim()});if(error){toast(error.message,1);return false}toast('Department created');vDepts(host)})}
 function deptDlg(d,host){
   const d2=dlg(`<div class="dp"><h2>${esc(d.name)}</h2><h2>Managers</h2><div style="margin-bottom:8px">${d.mgrs.map(m=>`<span class="b" style="margin-right:6px">${pname(m.user_id)}${has('owner')?` <a href="#" data-rm="${m.user_id}" style="color:var(--er)">×</a>`:''}</span>`).join('')||'<span class="mu">No managers assigned</span>'}</div>${has('owner')?'<div class="row"><select id="mu">'+members().map(p=>`<option value="${p.id}">${esc(p.full_name)}</option>`).join('')+'</select><button class="btn o s" id="am">Assign as manager</button></div>':''}
