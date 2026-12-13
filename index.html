@@ -137,12 +137,12 @@ const skel=()=>'<div class="sk"></div><div class="sk"></div><div class="sk s"></
 const errBox=(h,e)=>{h.innerHTML=`<div class="err">Something went wrong: ${esc(e.message||e)}</div>`};
 const head=(t,s,act)=>`<div class="row" style="align-items:flex-start"><div class="sp"><h1>${esc(t)}</h1><p class="sub">${s||''}</p></div><div class="row noprint">${act||''}</div></div>`;
 const kpi=(l,v,hint)=>`<div class="kpi"><span>${esc(l)}</span><div>${v}</div>${hint?`<span>${esc(hint)}</span>`:''}</div>`;
-const ab=(a,l,r,c='o s')=>`<button class="btn ${c}" data-a="${a}" data-r="${r._i}">${l}</button>`;
+const ab=(a,l,r,c='o s')=>{const key=r.id??r.user_id??r._i,who=r.full_name||r.name||r.title||person(r.user_id)?.full_name||key;return`<button type="button" class="btn ${c}" data-a="${a}" data-r="${r._i}" data-id="${esc(key)}" data-testid="${a}-${esc(key)}" aria-label="${esc(l+' '+who)}">${l}</button>`};
 
 /* reference data */
 let me,roles=[],company,view='dash';const C={people:[],depts:[],t:0};
 const has=r=>roles.includes(r),staff=()=>has('owner')||has('hr');
-async function load(force){if(force||Date.now()-C.t>45000){const[p,d]=await Promise.all([ok(sb.from('profiles').select('*,departments!profiles_department_id_fkey(name)').order('full_name')),ok(sb.from('departments').select('id,name').order('name'))]);C.people=p||C.people;C.depts=d||C.depts;C.t=Date.now()}}
+async function load(force){if(force||Date.now()-C.t>45000){const[p,d]=await Promise.all([ok(sb.from('profiles').select('*,departments!profiles_department_id_fkey(name)').order('full_name').order('id')),ok(sb.from('departments').select('id,name').order('name').order('id'))]);C.people=p||C.people;C.depts=d||C.depts;C.t=Date.now()}}
 const person=id=>C.people.find(x=>x.id===id),pname=id=>esc(person(id)?.full_name||'—'),dname=id=>esc(C.depts.find(x=>x.id===id)?.name||'—');
 const members=()=>C.people.filter(x=>x.company_id&&['active','probation','on_leave'].includes(x.status));
 const popt=(l=members())=>l.map(x=>[x.id,x.full_name]);const dopt=()=>C.depts.map(x=>[x.id,x.name]);
