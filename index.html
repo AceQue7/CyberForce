@@ -242,7 +242,7 @@ function shell(){
   const groups={};ORDER.filter(id=>VIEWS[id].ok()).forEach(id=>(groups[VIEWS[id].g]??=[]).push(id));
   app.innerHTML=`<div class="lay"><aside><div class="brand"><img src="${LOGO}" alt=""><b>CYBERTOWN<br><small>WORKFORCE</small></b></div><nav>${['Me','Pay','Manage','Account'].filter(g=>groups[g]).map(g=>[g,groups[g]]).map(([g,ids])=>`<h6>${g}</h6>${ids.map(id=>`<a data-v="${id}" href="#/${id}">${VIEWS[id].l}${id==='notif'?'<i id="nb" hidden></i>':''}</a>`).join('')}`).join('')}</nav>
   <div class="me"><div><b style="color:var(--tx)">${esc(me.full_name)}</b><br>${esc(company?.name||'')} · ${roles.filter(r=>r!=='employee').map(esc).join(', ')||'employee'}</div><div class="row"><button class="btn o s" id="th">Theme: ${th}</button><button class="btn o s" id="lo">Sign out</button></div></div></aside>
-  <main><div class="top noprint"><button type="button" class="btn o ham" id="nv" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="crumb" id="crumb"></span></div><div id="main"></div></main></div>`;
+  <main><div class="top noprint"><button type="button" class="btn o ham" id="nv" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="crumb" id="crumb"></span><span class="sp"></span><button type="button" class="btn o s" id="qf">Search</button></div><div id="main"></div></main></div>`;
   $('#lo').onclick=()=>sb.auth.signOut();$('#th').onclick=e=>{e.target.textContent='Theme: '+cycleTheme()};
   if(localStorage.getItem('navoff')==='1')document.body.classList.add('nav-off');
   $('#nv').onclick=()=>{if(matchMedia('(max-width:900px)').matches){setDrawer(!document.body.classList.contains('drawer'));return}document.body.classList.toggle('nav-off');localStorage.setItem('navoff',document.body.classList.contains('nav-off')?'1':'0')};
@@ -705,6 +705,62 @@ function seCo(p){p.innerHTML=`<div class="card" style="max-width:600px"><h2>Comp
   $('#sd',p).onchange=async e=>{if(!e.target.checked&&!yes('Turn OFF separation of duties? One person will be able to prepare and approve payroll.')){e.target.checked=true;return}const r=await rpc('set_payroll_separation',{p_on:e.target.checked},'Setting updated');if(r.err)e.target.checked=!e.target.checked;else company.payroll_separation=e.target.checked}}
 function sePv(p){p.innerHTML=`<div class="card" style="max-width:720px"><h2>Employee privacy notice</h2><p>This system is used by ${esc(company?.name||'the company')} to manage employment records. It does <b>not</b> monitor your screen, keystrokes, mouse activity or online presence.</p><p><b>What we collect:</b> your profile (name, email, phone, job title, department, emergency contact if provided), attendance events you record yourself (clock in/out, breaks, with timestamps), work schedules, leave applications and attachments, tasks and submissions, KPI results and reviews, commission records, compensation and payroll records, and notification preferences. If you link Telegram, your Telegram user ID is stored to identify you.</p><p><b>Who can see it:</b> you see your own records. Managers see only the departments they manage. HR sees employee and attendance records. Finance and the Owner see compensation and payroll. Every sensitive change is recorded in an audit log.</p><p><b>Retention:</b> employment and financial records are retained for the periods required by law and company policy and are not deleted when you leave. Contact HR to request access to or correction of your personal data.</p><p class="mu">This notice is a template. Have it reviewed against the company's obligations under Malaysian personal-data protection law before publishing it to staff.</p></div>`}
 
+
+/* Owner tools */
+reg('tools','Owner tools','Manage',()=>has('owner'),async m=>{
+  const{data:T,error}=await sb.rpc('owner_tables');
+  if(error){m.innerHTML=head('Owner tools','')+`<div class="banner">Run owner.sql once in the Supabase SQL Editor, then reload. (${esc(error.message)})</div>`;return}
+  const names=T.map(x=>typeof x==='string'?x:x.owner_tables),label=t=>t.replace(/_/g,' ');
+  m.innerHTML=head('Owner tools','Edit or delete any record. Deleting also removes records that depend on it and cannot be undone.','<button class="btn o" id="bk">Download backup</button>')+`<div class="card"><label class="fl"><span>Data type</span><select id="ot">${names.map(t=>`<option value="${esc(t)}"${t===TAB.ot?' selected':''}>${esc(label(t))}</option>`).join('')}</select></label><div id="ol" style="margin-top:12px"></div></div>`;
+  const list=async t=>{const d=await ok(sb.rpc('owner_list',{t}));return d&&d.map(x=>x&&x.owner_list||x)};
+  const show=async()=>{const t=TAB.ot=$('#ot').value,h=$('#ol');h.innerHTML=skel();const rows=await list(t);if(!rows){h.innerHTML='';return}
+    const txt=r=>Object.entries(r).filter(([k,v])=>v!=null&&v!==''&&!['id','_i','company_id','created_at','updated_at'].includes(k)&&typeof v!=='object').map(([k,v])=>k==='user_id'?person(v)?.full_name||'':/^[0-9a-f-]{36}$/.test(v)?'':v).filter(x=>x!=='').slice(0,4).join(' · ')||String(r.id);
+    dt(h,[{l:'Record',v:txt},{l:'Created',k:'created_at',r:r=>fdate(r.created_at)},{l:'',s:false,r:r=>ab('e','Edit',r)+' '+ab('d','Delete',r,'d')}],rows,{on:{
+      e:x=>{const keys=Object.keys(x).filter(k=>!['id','company_id','user_id','created_at','updated_at','_i'].includes(k));
+        const str=v=>v==null?'':typeof v==='object'?JSON.stringify(v):String(v);
+        modal('Edit '+label(t),keys.map(k=>({n:k,l:label(k),v:str(x[k])})),async v=>{const patch={};
+          for(const k of keys){if((v[k]??'')===str(x[k]))continue;patch[k]=v[k]!=null&&x[k]&&typeof x[k]==='object'?JSON.parse(v[k]):v[k]}
+          if(!Object.keys(patch).length)return;
+          const r=await rpc('owner_update',{t,rid:String(x.id),patch},'Saved');if(r.err)return false;C.t=0;await load(true);show()})},
+      d:x=>modal('Delete this record?',[{t:'info',l:esc(txt(x))+'. Linked records will be deleted too.'},{n:'c',l:'Type DELETE to confirm',r:1}],async v=>{
+        if(v.c!=='DELETE'){toast('Type DELETE in capital letters',1);return false}
+        const r=await rpc('owner_delete',{t,rid:String(x.id)},'Deleted');if(r.err)return false;await load(true);show()},{ok:'Delete'})}})};
+  $('#ot').onchange=show;
+  $('#bk').onclick=async e=>{e.target.disabled=true;const out={};for(const t of names){const d=await list(t);if(!d){e.target.disabled=false;return toast('Backup failed at '+t,1)}out[t]=d}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='backup-'+todayMY()+'.json';a.click();e.target.disabled=false};
+  if(names.length)show();
+});
+
+/* Team directory */
+reg('team','Team','Me',()=>1,async m=>{
+  await load(true);
+  m.innerHTML=head('Team','Find your colleagues.')+'<div class="card"><div id="tl"></div></div>';
+  dt($('#tl'),[{l:'Name',k:'full_name'},{l:'Job title',k:'job_title'},{l:'Department',v:x=>x.departments?.name||''},{l:'Email',k:'email',r:x=>x.email?`<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>`:'—'}],members(),{ps:20});
+});
+
+/* Dashboard: next public holiday + personal notes */
+const dash0=VIEWS.dash.fn;
+VIEWS.dash.fn=async m=>{await dash0(m);
+  const{data}=await sb.from('public_holidays').select('name,date').gte('date',todayMY()).order('date').limit(1);
+  if(view!=='dash')return;
+  const h=data?.[0],n=h&&Math.round((D(h.date)-D(todayMY()))/864e5),key='note:'+me.id;
+  const box=document.createElement('div');box.className='grid2';
+  box.innerHTML=`<div class="card"><h2>Next public holiday</h2>${h?`<b style="font-size:24px">${n?n+(n>1?' days':' day'):'Today'}</b><p class="mu">${esc(h.name)}, ${fdate(h.date)}</p>`:'<p class="mu">No upcoming holiday added yet.</p>'}</div><div class="card"><h2>My notes</h2><textarea rows="4" placeholder="Saved on this device only"></textarea></div>`;
+  const t=$('textarea',box);try{t.value=localStorage.getItem(key)||''}catch{}
+  t.oninput=()=>{try{localStorage.setItem(key,t.value)}catch{}};
+  m.append(box)};
+
+/* Quick search: Ctrl+K */
+function quickFind(){
+  if(!$('aside')||$('dialog'))return;
+  const d=dlg('<div class="dp"><h2>Quick search</h2><input type="search" placeholder="Page or colleague…" aria-label="Search"><div class="fg" style="margin:12px 0 0;gap:4px"></div></div>'),i=$('input',d),o=$('.fg',d);
+  const draw=()=>{const q=i.value.toLowerCase();
+    const items=ORDER.filter(id=>VIEWS[id].ok()).map(id=>[VIEWS[id].l,id]).concat(q?members().map(p=>[p.full_name,'team']):[]).filter(x=>String(x[0]).toLowerCase().includes(q)).slice(0,8);
+    o.innerHTML=items.map(([l,id])=>`<button type="button" class="btn o" data-go="${id}" style="text-align:left">${esc(l)}</button>`).join('')||'<span class="mu">No match.</span>';
+    $$('[data-go]',o).forEach(b=>b.onclick=()=>{d.close();go(b.dataset.go)})};
+  i.oninput=draw;i.onkeydown=e=>{if(e.key==='Enter')$('[data-go]',o)?.click()};draw();i.focus()}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();quickFind()}});
+document.addEventListener('click',e=>{if(e.target.closest('#qf'))quickFind()});
 init();
 </script><script>
 function setDrawer(o){document.body.classList.toggle('drawer',o);document.getElementById('nv')?.setAttribute('aria-expanded',o)}
