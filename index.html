@@ -109,6 +109,13 @@ th.mid,td.mid{text-align:center}
 }
 .ps table{table-layout:fixed}.ps td:last-child:not(:first-child){text-align:right;width:180px}.ps td{overflow-wrap:anywhere}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;flex:none;margin:0;padding:0;vertical-align:middle;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ghero{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:22px;margin-bottom:16px;border-radius:20px;background:linear-gradient(135deg,#111827,#334155);color:#fff}.ghero h1{margin:0;color:#fff}.ghero p{margin:4px 0 0;opacity:.8}.ghero .btn{background:#fff;color:#111}
+.gs summary{display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none;font-size:15px}.gs summary::-webkit-details-marker{display:none}.gs summary::after{content:"+";margin-left:auto;font-size:20px;color:var(--mu)}.gs[open] summary::after{content:"–"}
+.gs summary i{font-style:normal;width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;background:var(--tx);color:var(--bg);font-size:13px;font-weight:600}
+.gb{margin-top:10px;line-height:1.65;overflow-wrap:anywhere}.gb h4{margin:16px 0 6px}.gb ul{padding-left:20px;margin:8px 0}
+.gz{border:0}.gz>b{display:block;margin-bottom:10px}.opt{display:flex;gap:10px;align-items:center;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}.opt:has(:checked){border-color:var(--tx)}.opt.yes{border-color:#16a34a;background:rgba(22,163,74,.14)}.opt.no{border-color:#dc2626;background:rgba(220,38,38,.12)}
+.gres{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media screen and (max-width:600px){.gq{flex-basis:100%;max-width:none!important}}
 @media print{:root{--bg:#fff;--glass:#fff;--sf:#fff;--pop:#fff;--tx:#000;--mu:#555;--bd:#ccc;--edge:#ccc;--sh:none}body::before{display:none}*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body *{visibility:hidden}.printable,.printable *{visibility:visible}.printable{position:absolute;left:0;top:0;width:100%;box-shadow:none}dialog{border:0;max-height:none;overflow:visible;box-shadow:none}.noprint{display:none!important}}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
@@ -140,7 +147,7 @@ const kpi=(l,v,hint)=>`<div class="kpi"><span>${esc(l)}</span><div>${v}</div>${h
 const ab=(a,l,r,c='o s')=>{const key=r.id??r.user_id??r._i,who=r.full_name||r.name||r.title||person(r.user_id)?.full_name||key;return`<button type="button" class="btn ${c}" data-a="${a}" data-r="${r._i}" data-id="${esc(key)}" data-testid="${a}-${esc(key)}" aria-label="${esc(l+' '+who)}">${l}</button>`};
 
 /* reference data */
-let me,roles=[],company,view='dash',deptAccess=false;const C={people:[],depts:[],t:0};
+let me,roles=[],company,view='dash',deptAccess=false,guideAccess=false;const C={people:[],depts:[],t:0};
 const has=r=>roles.includes(r),staff=()=>has('owner')||has('hr');
 const canTeam=()=>staff()||deptAccess;
 async function load(force){if(force||Date.now()-C.t>45000){const[p,d]=await Promise.all([ok(sb.from('profiles').select('*,departments!profiles_department_id_fkey(name)').order('full_name').order('id')),ok(sb.from('departments').select('id,name').order('name').order('id'))]);C.people=p||C.people;C.depts=d||C.depts;C.t=Date.now()}}
@@ -204,7 +211,7 @@ function dt(host,cols,rows,o={}){
   draw();return{draw,view}}
 function tabs(host,list,key){const cur=TAB[key]&&list.find(t=>t[0]===TAB[key])?TAB[key]:list[0][0];
   host.innerHTML=`<div class="tabs noprint">${list.map(t=>`<a data-t="${t[0]}" class="${t[0]===cur?'on':''}">${t[1]}</a>`).join('')}</div><div class="panel"></div>`;
-  const show=async id=>{TAB[key]=id;$$('.tabs a',host).forEach(a=>a.classList.toggle('on',a.dataset.t===id));const p=$('.panel',host);p.innerHTML=skel();try{await list.find(t=>t[0]===id)[2](p)}catch(e){console.error(e);errBox(p,e)}};
+  const show=async id=>{TAB[key]=id;$$('.tabs a',host).forEach(a=>a.classList.toggle('on',a.dataset.t===id));const p=document.createElement('div');p.innerHTML=skel();$('.panel',host).replaceChildren(p);try{await list.find(t=>t[0]===id)[2](p)}catch(e){console.error(e);errBox(p,e)}};
   $$('.tabs a',host).forEach(a=>a.onclick=()=>show(a.dataset.t));return show(cur)}
 const TAB={};
 function rangeBar(host,from,to,onLoad,extra=''){host.innerHTML=`<div class="row noprint" style="margin-bottom:12px"><label class="mu">From <input type="date" id="rf" value="${from}" style="width:auto"></label><label class="mu">To <input type="date" id="rt" value="${to}" style="width:auto"></label>${extra}<button class="btn s" id="rl">Load</button></div><div class="rb"></div>`;
@@ -214,10 +221,11 @@ function rangeBar(host,from,to,onLoad,extra=''){host.innerHTML=`<div class="row 
 const VIEWS={},ORDER=[];
 function reg(id,l,g,okf,fn){VIEWS[id]={l,g,ok:okf,fn};ORDER.push(id)}
 async function route(){const id=location.hash.slice(2)||'dash';const v=VIEWS[id]&&VIEWS[id].ok()?VIEWS[id]:VIEWS.dash;view=VIEWS[id]&&VIEWS[id].ok()?id:'dash';const cr=$('#crumb');if(cr)cr.textContent=v.l;
-  $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));const m=$('#main');if(!m)return;m.innerHTML=skel();
-  try{await v.fn(m)}catch(e){console.error(e);errBox(m,e)}window.scrollTo(0,0)}
+  $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));const m=$('#main');if(!m)return;const h=document.createElement('div');h.innerHTML=skel();m.replaceChildren(h);window.scrollTo(0,0);
+  try{await v.fn(h)}catch(e){console.error(e);errBox(h,e)}}
 const go=id=>{if(location.hash==='#/'+id)route();else location.hash='#/'+id};
-window.addEventListener('hashchange',()=>{if(me?.company_id)route()});
+const closeAll=()=>$$('dialog').forEach(d=>d.close());
+window.addEventListener('hashchange',()=>{closeAll();if(me?.company_id)route()});
 
 /* theme */
 let th=localStorage.getItem('th')||'system';
@@ -250,7 +258,7 @@ async function boot(){
   const{data:{user}}=await sb.auth.getUser();if(!user)return loginView();
   me=await ok(sb.from('profiles').select('*').eq('id',user.id).single());if(!me)return loginView();
   roles=((await ok(sb.from('user_roles').select('role').eq('user_id',user.id)))||[]).map(r=>r.role);
-  deptAccess=false;if(me?.department_id){const{data}=await sb.from('departments').select('*').eq('id',me.department_id).maybeSingle();deptAccess=!!data?.team_access}
+  deptAccess=guideAccess=false;if(me?.department_id){const{data}=await sb.from('departments').select('*').eq('id',me.department_id).maybeSingle();deptAccess=!!data?.team_access;guideAccess=!!data?.guide_access}
   if(!me.company_id)return pending();
   if(['suspended','resigned','terminated'].includes(me.status))return pending('Your account is '+me.status+'. Contact HR if you think this is a mistake.');
   company=await ok(sb.from('companies').select('*').single());await load(true);shell();unread();route()}
@@ -265,7 +273,7 @@ function shell(){
   new MutationObserver(()=>{});}
 async function unread(){const{count}=await sb.from('notifications').select('id',{count:'exact',head:true}).is('read_at',null);const b=$('#nb');if(b){b.hidden=!count;b.textContent=count}}
 setInterval(()=>{if(me?.company_id)unread()},60000);
-sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;roles=[];loginView()}if(ev==='PASSWORD_RECOVERY')setTimeout(resetView,0)});
+sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;roles=[];deptAccess=guideAccess=false;closeAll();loginView()}if(ev==='PASSWORD_RECOVERY')setTimeout(resetView,0)});
 async function init(){const{data}=await sb.auth.getSession();if(location.hash.includes('type=recovery'))return;if(data.session){await mfaGate();boot()}else loginView()}
 
 /* ===== Dashboard ===== */
@@ -289,7 +297,7 @@ async function clockCard(host,after){
   $$('[data-c]',host).forEach(b=>b.onclick=async()=>{$$('[data-c]',host).forEach(x=>x.disabled=true);const r=await rpc('clock_action',{p_type:b.dataset.c},L[b.dataset.c]);after?after():clockCard(host,after)})}
 async function vDash(host){
   host.innerHTML=head('Dashboard',`Welcome, ${esc(me.full_name)}${me.department_id?' · '+dname(me.department_id):''}`)+'<div id="clk"></div><div id="emp"></div><div id="stf"></div>';
-  clockCard($('#clk'),()=>vDash(host));empWidgets($('#emp'));
+  clockCard($('#clk',host),()=>VIEWS.dash.fn(host));empWidgets($('#emp'));
   if(has('owner')||has('hr')||has('manager')||has('finance'))staffWidgets($('#stf'))}
 async function empWidgets(h){
   const m0=monthStart();
@@ -425,7 +433,7 @@ async function pfData(p){const ds=await myDepts();if(!ds.length){p.innerHTML='<d
     const K=k||[];const tgt=x=>(tg||[]).find(t=>t.kpi_id===x.id&&t.user_id===u)||(tg||[]).find(t=>t.kpi_id===x.id&&!t.user_id);
     $('#kd2',p).innerHTML=`<div class="card"><div class="tw"><table><tr><th>KPI</th><th>Weight</th><th>Target</th><th>Actual</th></tr>${K.map(x=>`<tr data-k="${x.id}"><td>${esc(x.name)} <span class="mu">${esc(x.unit)}</span></td><td class="num">${x.weight}%</td><td><input type="number" step="0.01" min="0.01" class="tg" value="${tgt(x)?.target??''}"></td><td><input type="number" step="0.01" class="ac" value="${(rc||[]).find(r=>r.kpi_id===x.id)?.actual??''}"></td></tr>`).join('')||'<tr><td colspan=4 class="empty">Define KPIs first.</td></tr>'}</table></div>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="dflt"> Save targets as the department default (applies to everyone without an individual target)</label>
-      <div class="row" style="margin-top:12px"><input id="cmt" placeholder="Manager comment for the review"><button class="btn o" id="sv">Save targets & actuals</button><button class="btn" id="cp">Compute review</button></div>${rv?.[0]?`<p class="mu">Current review: <b>${rv[0].score}%</b> ${rv[0].acknowledged_at?'(acknowledged)':''} <a href="#" id="vr">Details</a></p>`:''}</div>`;
+      <div class="row" style="margin-top:12px"><input id="cmt" placeholder="Manager comment for the review" value="${esc(rv?.[0]?.manager_comment||'')}"><button class="btn o" id="sv">Save targets & actuals</button><button class="btn" id="cp">Compute review</button></div>${rv?.[0]?`<p class="mu">Current review: <b>${rv[0].score}%</b> ${rv[0].acknowledged_at?'(acknowledged)':''} <a href="#" id="vr">Details</a></p>`:''}</div>`;
     const saveAll=async()=>{for(const tr of $$('[data-k]',p)){const kid=tr.dataset.k,t=$('.tg',tr).value,a=$('.ac',tr).value;
         if(t!==''){const r=await rpc('set_kpi_target',{p_kpi:kid,p_user:$('#dflt',p).checked?null:u,p_ps:ps,p_pe:pe,p_target:Number(t)});if(r.err)return false}
         if(a!==''){const r=await rpc('record_kpi',{p_kpi:kid,p_user:u,p_ps:ps,p_pe:pe,p_actual:Number(a),p_note:null});if(r.err)return false}}return true};
@@ -490,7 +498,7 @@ reg('sched','Schedules & policies','Manage',staff,vSched);
 const DAYN=['','Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 function vSched(host){host.innerHTML=head('Schedules & policies','Work schedules, holidays and leave policies')+'<div id="sc"></div>';tabs($('#sc'),[['s','Work schedules',scList],['a','Assignments',scAssign],['h','Public holidays',scHol],['l','Leave types',scLeave]],'sched')}
 async function scList(p){const s=(await ok(sb.from('work_schedules').select('*').order('name')))||[];
-  const F=x=>[{n:'name',l:'Name',r:1,v:x?.name},{n:'days',l:'Working days',t:'checks',o:[1,2,3,4,5,6,7].map(i=>[i,DAYN[i]]),v:x?.work_days||[1,2,3,4,5]},{n:'st',l:'Start',t:'time',r:1,v:(x?.start_time||'09:00').slice(0,5)},{n:'et',l:'End',t:'time',r:1,v:(x?.end_time||'18:00').slice(0,5)},{n:'bs',l:'Break start',t:'time',v:(x?.break_start||'13:00').slice(0,5)},{n:'be',l:'Break end',t:'time',v:(x?.break_end||'14:00').slice(0,5)},{n:'g',l:'Grace period (minutes)',t:'number',min:0,r:1,v:x?.grace_minutes??10}];
+  const F=x=>[{n:'name',l:'Name',r:1,v:x?.name},{n:'days',l:'Working days',t:'checks',o:[1,2,3,4,5,6,7].map(i=>[i,DAYN[i]]),v:x?.work_days||[1,2,3,4,5]},{n:'st',l:'Start',t:'time',r:1,v:(x?.start_time||'09:00').slice(0,5)},{n:'et',l:'End',t:'time',r:1,v:(x?.end_time||'18:00').slice(0,5)},{n:'bs',l:'Break start',t:'time',v:(x?x.break_start||'':'13:00').slice(0,5)},{n:'be',l:'Break end',t:'time',v:(x?x.break_end||'':'14:00').slice(0,5)},{n:'g',l:'Grace period (minutes)',t:'number',min:0,r:1,v:x?.grace_minutes??10}];
   const save=x=>async v=>{if(!v.days.length)throw new Error('Choose at least one working day');const row={name:v.name.trim(),work_days:v.days.map(Number),start_time:v.st,end_time:v.et,break_start:v.bs,break_end:v.be,grace_minutes:v.g};
     const{error}=x?await sb.from('work_schedules').update(row).eq('id',x.id):await sb.from('work_schedules').insert({...row,company_id:me.company_id});if(error){toast(error.message,1);return false}toast('Schedule saved');scList(p)};
   p.innerHTML='<div class="row" style="margin-bottom:10px"><button class="btn" id="ns">New schedule</button></div><div id="st"></div>';$('#ns',p).onclick=()=>modal('New schedule',F(),save(null));
@@ -533,9 +541,10 @@ async function cmEvents(p){
        c:x=>modal('Cancel or refund '+x.external_ref,[{n:'k',l:'Type',t:'select',o:[['cancelled','Cancelled'],['refunded','Refunded']]},{n:'r',l:'Reason',t:'textarea',r:1},{t:'info',l:'Approved commissions are reversed with a negative entry in the current period; history is preserved.'}],async v=>{const r=await rpc('cancel_event',{p_event:x.id,p_kind:v.k,p_reason:v.r},'Event reversed');if(r.err)return false;cmEvents(p)},{ok:'Reverse'})}})}
 async function cmApprovals(p){
   const r=(await ok(sb.from('commission_calculations').select('*,commission_events(external_ref,amount),commission_rule_versions(version,commission_rules(name))').eq('status','pending_approval').order('created_at')))||[];
-  p.innerHTML=`<div class="row" style="margin-bottom:10px"><button class="btn" id="ba">Approve selected</button><button class="btn o" id="br">Reject selected</button><span class="mu">${r.length} pending</span></div><div id="at"></div>`;
-  const sel=()=>$$('.sc:checked',p).map(x=>x.value);
-  dt($('#at',p),[{l:'',s:false,r:x=>`<input type="checkbox" class="sc" value="${x.id}" style="width:auto">`},{l:'Employee',v:x=>person(x.user_id)?.full_name||'',r:x=>pname(x.user_id)},{l:'Reference',v:x=>x.commission_events?.external_ref||'',r:x=>esc(x.commission_events?.external_ref)},{l:'Rule',v:x=>x.commission_rule_versions?.commission_rules?.name||'',r:x=>esc(x.commission_rule_versions?.commission_rules?.name)+` <span class="mu">v${x.commission_rule_versions?.version}</span>`},{l:'Base',n:1,v:x=>Number(x.base_amount),r:x=>money(x.base_amount)},{l:'Commission',n:1,v:x=>Number(x.amount),r:x=>money(x.amount)},{l:'',s:false,r:x=>ab('t','Trace',x)}],r,{ps:20,empty:'Nothing awaiting approval.',on:{t:x=>dlg(`<div class="dp"><h2>Calculation trace</h2><p class="mu">Stored inputs used for this calculation (rule version ${x.commission_rule_versions?.version}).</p><div class="pre">${esc(JSON.stringify(x.inputs,null,2))}</div><div class="row end" style="margin-top:12px"><button class="btn o" onclick="this.closest('dialog').close()">Close</button></div></div>`)}});
+  p.innerHTML=`<div class="row" style="margin-bottom:10px"><label class="chk"><input type="checkbox" id="cma"> Select all</label><button class="btn" id="ba">Approve selected</button><button class="btn o" id="br">Reject selected</button><span class="mu">${r.length} pending</span></div><div id="at"></div>`;
+  const picked=new Set(),sel=()=>[...picked];
+  const tb=dt($('#at',p),[{l:'',s:false,r:x=>`<input type="checkbox" class="sc" data-sel="" value="${x.id}" aria-label="Select"${picked.has(String(x.id))?' checked':''}>`},{l:'Employee',v:x=>person(x.user_id)?.full_name||'',r:x=>pname(x.user_id)},{l:'Reference',v:x=>x.commission_events?.external_ref||'',r:x=>esc(x.commission_events?.external_ref)},{l:'Rule',v:x=>x.commission_rule_versions?.commission_rules?.name||'',r:x=>esc(x.commission_rule_versions?.commission_rules?.name)+` <span class="mu">v${x.commission_rule_versions?.version}</span>`},{l:'Base',n:1,v:x=>Number(x.base_amount),r:x=>money(x.base_amount)},{l:'Commission',n:1,v:x=>Number(x.amount),r:x=>money(x.amount)},{l:'',s:false,r:x=>ab('t','Trace',x)}],r,{ps:20,empty:'Nothing awaiting approval.',on:{t:x=>dlg(`<div class="dp"><h2>Calculation trace</h2><p class="mu">Stored inputs used for this calculation (rule version ${x.commission_rule_versions?.version}).</p><div class="pre">${esc(JSON.stringify(x.inputs,null,2))}</div><div class="row end" style="margin-top:12px"><button class="btn o" onclick="this.closest('dialog').close()">Close</button></div></div>`)}});
+  p.onchange=e=>{const t=e.target;if(t.id==='cma'){tb.view().forEach(x=>t.checked?picked.add(String(x.id)):picked.delete(String(x.id)));tb.draw()}else if(t.classList.contains('sc'))t.checked?picked.add(t.value):picked.delete(t.value)};
   $('#ba',p).onclick=async()=>{const s=sel();if(!s.length)return toast('Select at least one',1);const x=await rpc('approve_commission',{p_ids:s,p_approve:true,p_note:null},s.length+' approved');if(!x.err)cmApprovals(p)};
   $('#br',p).onclick=()=>{const s=sel();if(!s.length)return toast('Select at least one',1);modal('Reject commission',[{n:'n',l:'Reason',t:'textarea',r:1}],async v=>{const x=await rpc('approve_commission',{p_ids:s,p_approve:false,p_note:v.n},'Rejected');if(x.err)return false;cmApprovals(p)})}}
 const OPS=['eq','neq','gt','lt','gte','lte','in','between'];
@@ -652,7 +661,7 @@ async function vAnn(host){
   const[a,rd,all]=await Promise.all([ok(sb.from('announcements').select('*').order('publish_at',{ascending:false})),ok(sb.from('announcement_reads').select('announcement_id').eq('user_id',me.id)),staff()?ok(sb.from('announcement_reads').select('announcement_id')):[]]);
   const mine=new Set((rd||[]).map(x=>x.announcement_id)),now=new Date(),cnt=id=>(all||[]).filter(x=>x.announcement_id===id).length;
   host.innerHTML=head('Announcements','Company news and notices',staff()?'<button class="btn" id="na">New announcement</button>':'')+((a||[]).map(x=>{const live=new Date(x.publish_at)<=now&&(!x.expires_at||new Date(x.expires_at)>now);
-    return `<div class="card"><div class="ann ${esc(x.priority)}"><div class="row"><b class="sp" style="font-size:15px">${esc(x.title)}</b>${x.priority!=='normal'?bdg(x.priority):''}${!live?bdg(new Date(x.publish_at)>now?'pending':'cancelled')+'<span class="mu">'+(new Date(x.publish_at)>now?'scheduled':'expired')+'</span>':''}</div><div class="mu">${fmt(x.publish_at)}${x.expires_at?' · expires '+fmt(x.expires_at):''}${x.target_departments.length?' · '+x.target_departments.map(dname).join(', '):' · everyone'}</div><div class="pre" style="margin-top:8px">${esc(x.body)}</div></div>
+    return `<div class="card"><div class="ann ${esc(x.priority)}"><div class="row"><b class="sp" style="font-size:15px">${esc(x.title)}</b>${x.priority!=='normal'?bdg(x.priority):''}${!live?bdg(new Date(x.publish_at)>now?'pending':'cancelled')+'<span class="mu">'+(new Date(x.publish_at)>now?'scheduled':'expired')+'</span>':''}</div><div class="mu">${fmt(x.publish_at)}${x.expires_at?' · expires '+fmt(x.expires_at):''}${x.target_departments?.length?' · '+x.target_departments.map(dname).join(', '):' · everyone'}</div><div class="pre" style="margin-top:8px">${esc(x.body)}</div></div>
     <div class="row">${live&&!mine.has(x.id)?`<button class="btn s" data-ack="${x.id}">Acknowledge</button>`:live?'<span class="mu">Acknowledged</span>':''}${staff()?`<span class="mu">${cnt(x.id)} acknowledged</span><span class="sp"></span><button class="btn o s" data-del="${x.id}">Delete</button>`:''}</div></div>`}).join('')||'<div class="card"><div class="empty">No announcements.</div></div>');
   $$('[data-ack]',host).forEach(b=>b.onclick=async()=>{const r=await rpc('ack_announcement',{p_id:b.dataset.ack});if(!r.err)vAnn(host)});
   $$('[data-del]',host).forEach(b=>b.onclick=async()=>{if(!yes('Delete this announcement?'))return;const r=await rpc('delete_announcement',{p_id:b.dataset.del},'Deleted');if(!r.err)vAnn(host)});
@@ -693,9 +702,9 @@ const REP=[
  {id:'head',l:'Headcount',ok:()=>staff()||finRole(),run:async(f,t,d)=>({name:'headcount',rows:C.people.filter(p=>p.company_id&&(!d||p.department_id===d)),cols:[{l:'Employee',k:'full_name'},{l:'ID',k:'employee_no'},{l:'Department',v:x=>x.departments?.name||''},{l:'Title',k:'job_title'},{l:'Status',k:'status',r:x=>bdg(x.status)},{l:'Joined',k:'joined_on'}]})}];
 async function vReports(host){await load(true);const av=REP.filter(r=>r.ok());
   host.innerHTML=head('Reports','Respects your permissions. Export to CSV or print / save as PDF.')+`<div class="card noprint"><div class="row"><select id="rt">${av.map(r=>`<option value="${r.id}">${r.l}</option>`).join('')}</select><label class="mu">From <input type="date" id="rf" value="${monthStart()}" style="width:auto"></label><label class="mu">To <input type="date" id="rto" value="${todayMY()}" style="width:auto"></label><select id="rd"><option value="">All departments</option>${dopt().map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('')}</select><select id="re"><option value="">All employees</option>${popt().map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('')}</select><button class="btn" id="rr">Run report</button><button class="btn o" id="rp">Print / PDF</button></div></div><div class="card printable" id="ro"><div class="empty">Choose a report and press “Run report”.</div></div>`;
-  $('#rp').onclick=()=>window.print();
+  $('#rp').onclick=()=>{const o=$('#ro',host);if(o.full){o.full(true);addEventListener('afterprint',()=>o.full(false),{once:true})}window.print()};
   $('#rr').onclick=async()=>{const def=av.find(r=>r.id===$('#rt').value),f=$('#rf').value,t=$('#rto').value;if(!f||!t||t<f)return toast('Choose a valid date range',1);const o=$('#ro');o.innerHTML=skel();
-    try{const r=await def.run(f,t,$('#rd').value,$('#re').value);o.innerHTML=`<h2>${esc(def.l)} · ${f} to ${t}</h2><div id="rtb"></div>`;dt($('#rtb'),r.cols,r.rows,{csv:`${r.name}-${f}-${t}`,ps:25,empty:'No data for these filters.'})}catch(e){errBox(o,e)}}}
+    try{const r=await def.run(f,t,$('#rd').value,$('#re').value);o.innerHTML=`<h2>${esc(def.l)} · ${f} to ${t}</h2><div id="rtb"></div>`;const opt={csv:`${r.name}-${f}-${t}`,ps:25,empty:'No data for these filters.'},tb=dt($('#rtb',o),r.cols,r.rows,opt);o.full=on=>{opt.noPage=on;tb.draw()}}catch(e){errBox(o,e)}}}
 
 /* ===== Audit ===== */
 reg('audit','Audit log','Manage',()=>has('owner'),vAudit);
@@ -727,6 +736,61 @@ function seCo(p){p.innerHTML=`<div class="card" style="max-width:600px"><h2>Comp
 function sePv(p){p.innerHTML=`<div class="card" style="max-width:720px"><h2>Employee privacy notice</h2><p>This system is used by ${esc(company?.name||'the company')} to manage employment records. It does <b>not</b> monitor your screen, keystrokes, mouse activity or online presence.</p><p><b>What we collect:</b> your profile (name, email, phone, job title, department, emergency contact if provided), attendance events you record yourself (clock in/out, breaks, with timestamps), work schedules, leave applications and attachments, tasks and submissions, KPI results and reviews, commission records, compensation and payroll records, and notification preferences. If you link Telegram, your Telegram user ID is stored to identify you.</p><p><b>Who can see it:</b> you see your own records. Managers see only the departments they manage. HR sees employee and attendance records. Finance and the Owner see compensation and payroll. Every sensitive change is recorded in an audit log.</p><p><b>Retention:</b> employment and financial records are retained for the periods required by law and company policy and are not deleted when you leave. Contact HR to request access to or correction of your personal data.</p><p class="mu">This notice is a template. Have it reviewed against the company's obligations under Malaysian personal-data protection law before publishing it to staff.</p></div>`}
 
 
+/* ===== Guide & Quiz ===== */
+reg('guide','Guide','Me',()=>staff()||guideAccess,vGuide);
+function md(src){const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  let out='',list=0,tab=[];
+  const flush=()=>{if(list){out+='</ul>';list=0}if(tab.length){const[h,...r]=tab,c=(a,t)=>'<tr>'+a.map(x=>`<${t}>${inl(x)}</${t}>`).join('')+'</tr>';out+=`<div class="tw"><table><thead>${c(h,'th')}</thead><tbody>${r.map(x=>c(x,'td')).join('')}</tbody></table></div>`;tab=[]}};
+  for(const l of src.split(/\r?\n/)){const t=l.trim();
+    if(t.startsWith('|')){if(list)flush();if(!/^[|\s:-]+$/.test(t))tab.push(t.replace(/^\||\|$/g,'').split('|').map(x=>x.trim()))}
+    else if(/^[-*] /.test(t)){if(tab.length)flush();if(!list){out+='<ul>';list=1}out+=`<li>${inl(t.slice(2))}</li>`}
+    else{flush();if(/^#{1,4} /.test(t))out+=`<h4>${inl(t.replace(/^#+ /,''))}</h4>`;else if(t)out+=`<p>${inl(t)}</p>`}}
+  flush();return out}
+async function vGuide(host){
+  host.innerHTML=`<div class="ghero"><div class="sp"><h1>Guide</h1><p>Semua yang pekerja baharu perlu tahu. Baca, kemudian uji diri dengan quiz.</p></div>${has('owner')?'<button class="btn o" id="ga">Who can access</button>':''}</div><div id="gt"></div>`;
+  if(has('owner'))$('#ga',host).onclick=guideAccessDlg;
+  const t=[['g','Panduan',gdRead],['q','Quiz',gdQuiz]];if(staff())t.push(['r','Markah pekerja',gdScores]);tabs($('#gt',host),t,'guide')}
+async function guideAccessDlg(){const{data,error}=await sb.from('departments').select('*').order('name');
+  if(error||(data.length&&!('guide_access'in data[0])))return toast('Run guide.sql in Supabase first',1);
+  modal('Who can access Guide',[{t:'info',l:'Owner and HR always have access. Tick the departments that may read the guide and take the quiz.'},{n:'d',l:'Departments',t:'multi',o:data.map(x=>[x.id,x.name]),v:data.filter(x=>x.guide_access).map(x=>x.id)}],async v=>{
+    for(const x of data){const want=v.d.includes(String(x.id));if(want!==x.guide_access){const{error}=await sb.from('departments').update({guide_access:want}).eq('id',x.id);if(error){toast(error.message,1);return false}}}toast('Access updated')})}
+const gdSave=async(table,row,id,done)=>{const{error}=id?await sb.from(table).update(row).eq('id',id):await sb.from(table).insert(row);if(error){toast(error.message,1);return false}toast('Saved');done()};
+const gdDel=async(table,id,done)=>{if(!yes('Delete this item?'))return;const{error}=await sb.from(table).delete().eq('id',id);if(error)return toast(error.message,1);done()};
+async function gdRead(p){const{data,error}=await sb.from('guide_sections').select('*').order('position').order('created_at');
+  if(error){p.innerHTML=`<div class="banner">Run guide.sql once in the Supabase SQL Editor. (${esc(error.message)})</div>`;return}
+  const S=data||[],ed=staff(),re=()=>gdRead(p),next=Math.max(0,...S.map(x=>x.position))+1;
+  p.innerHTML=`<div class="row" style="margin-bottom:12px"><input type="search" class="gq" placeholder="Cari dalam panduan…" style="max-width:320px"><span class="sp"></span>${ed?'<button class="btn o" data-imp>Import .md</button><button class="btn" data-new>Add section</button><input type="file" accept=".md,.txt" hidden>':''}</div>`+
+    (S.map((s,i)=>`<details class="card gs"${i?'':' open'}><summary><i>${i+1}</i><b>${esc(s.title)}</b></summary><div class="gb">${md(s.body)}${ed?`<div class="row end noprint"><button class="btn o s" data-e="${s.id}">Edit</button><button class="btn d s" data-d="${s.id}">Delete</button></div>`:''}</div></details>`).join('')||'<div class="card"><div class="empty">Belum ada kandungan.</div></div>');
+  $('.gq',p).oninput=e=>{const q=e.target.value.toLowerCase();$$('.gs',p).forEach(d=>{const m=d.textContent.toLowerCase().includes(q);d.hidden=!m;if(q)d.open=m})};
+  if(!ed)return;
+  const form=x=>modal(x?'Edit section':'Add section',[{n:'t',l:'Title',r:1,v:x?.title},{n:'b',l:'Content',t:'textarea',rows:12,r:1,v:x?.body},{t:'info',l:'Format: “## ” subheading, “- ” bullet, “| A | B |” table, **bold**, links.'},{n:'p',l:'Order (small number first)',t:'number',r:1,v:x?.position??next}],
+    v=>gdSave('guide_sections',{title:v.t,body:v.b,position:Math.round(v.p)},x?.id,re),{wide:true});
+  $('[data-new]',p).onclick=()=>form();
+  $$('[data-e]',p).forEach(b=>b.onclick=()=>form(S.find(x=>x.id===b.dataset.e)));
+  $$('[data-d]',p).forEach(b=>b.onclick=()=>gdDel('guide_sections',b.dataset.d,re));
+  const f=$('input[type=file]',p);$('[data-imp]',p).onclick=()=>f.click();
+  f.onchange=async()=>{const txt=await f.files[0]?.text();if(!txt)return;const rows=txt.split(/^(?=## )/m).map(x=>x.trim()).filter(Boolean).map((x,i)=>{const[h,...r]=x.split('\n');return{title:h.replace(/^#+\s*/,'').slice(0,120),body:r.join('\n').trim(),position:next+i}});
+    if(!yes(`Add ${rows.length} section(s) from this file?`))return;const{error}=await sb.from('guide_sections').insert(rows);if(error)return toast(error.message,1);re()}}
+async function gdQuiz(p){const{data,error}=await sb.from('guide_questions').select('*').order('created_at');
+  if(error){p.innerHTML=`<div class="banner">Run guide.sql once in the Supabase SQL Editor. (${esc(error.message)})</div>`;return}
+  const Q=data||[],ed=staff(),re=()=>gdQuiz(p);
+  p.innerHTML=(ed?'<div class="row" style="margin-bottom:12px"><span class="sp"></span><button class="btn" data-new>Add question</button></div>':'')+
+    Q.map((q,i)=>`<fieldset class="card gz"><legend class="sr">${esc(q.question)}</legend><b>${i+1}. ${esc(q.question)}</b>${q.options.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}"> <span>${esc(o)}</span></label>`).join('')}${ed?`<div class="row end"><button class="btn o s" data-e="${q.id}">Edit</button><button class="btn d s" data-d="${q.id}">Delete</button></div>`:''}</fieldset>`).join('')+
+    (Q.length?'<div class="card gres"><b class="sp" data-score>Jawab semua soalan. Lulus: 80%.</b><button class="btn" data-go>Hantar jawapan</button></div>':'<div class="card"><div class="empty">Belum ada soalan.</div></div>');
+  const go=$('[data-go]',p);if(go)go.onclick=async()=>{const boxes=$$('.gz',p),ans=boxes.map(b=>$('input:checked',b));
+    if(go.dataset.done)return re();if(ans.some(a=>!a))return toast('Jawab semua soalan dulu',1);
+    let n=0;boxes.forEach((b,i)=>{const right=Q[i].answer;if(+ans[i].value===right)n++;$$('.opt',b).forEach((l,j)=>{if(j===right)l.classList.add('yes');else if(j===+ans[i].value)l.classList.add('no');$('input',l).disabled=true})});
+    const pct=Math.round(n/Q.length*100);$('[data-score]',p).textContent=`Markah: ${n}/${Q.length} (${pct}%) · ${pct>=80?'Lulus 🎉':'Cuba lagi'}`;go.textContent='Cuba semula';go.dataset.done=1;
+    const{error}=await sb.from('guide_results').insert({score:n,total:Q.length});if(error)toast(error.message,1)};
+  if(!ed)return;
+  const form=x=>modal(x?'Edit question':'Add question',[{n:'q',l:'Question',r:1,v:x?.question},{n:'o',l:'Choices (one per line)',t:'textarea',rows:5,r:1,v:x?.options.join('\n')},{n:'a',l:'Number of the correct choice (1 = first)',t:'number',min:1,r:1,v:x?x.answer+1:1}],
+    v=>{const o=v.o.split('\n').map(s=>s.trim()).filter(Boolean),a=Math.round(v.a)-1;if(o.length<2||a<0||a>=o.length)throw new Error('Add at least 2 choices and a valid answer number');return gdSave('guide_questions',{question:v.q,options:o,answer:a},x?.id,re)});
+  $('[data-new]',p).onclick=()=>form();
+  $$('[data-e]',p).forEach(b=>b.onclick=()=>form(Q.find(x=>x.id===b.dataset.e)));
+  $$('[data-d]',p).forEach(b=>b.onclick=()=>gdDel('guide_questions',b.dataset.d,re))}
+async function gdScores(p){await load();const r=(await ok(sb.from('guide_results').select('*').order('created_at',{ascending:false}).limit(1000)))||[];
+  p.innerHTML='<div class="card"><div></div></div>';
+  dt($('.card div',p),[{l:'Pekerja',v:x=>person(x.user_id)?.full_name||'',r:x=>pname(x.user_id)},{l:'Markah',n:1,v:x=>x.score/x.total,r:x=>`${x.score}/${x.total}`},{l:'Keputusan',v:x=>x.score/x.total>=.8?'Lulus':'Belum lulus',r:x=>bdg(x.score/x.total>=.8?'completed':'pending')},{l:'Tarikh',k:'created_at',r:x=>fmt(x.created_at)}],r,{csv:'quiz-scores',ps:15,empty:'Belum ada keputusan.'})}
 /* Owner tools */
 reg('tools','Owner tools','Manage',()=>has('owner'),async m=>{
   const{data:T,error}=await sb.rpc('owner_tables');
