@@ -638,14 +638,35 @@ async function runDlg(id){
 
 /* ===== Payslips ===== */
 reg('salary','Payslips','Pay',()=>1,vSalary);
-function slipDlg(s){const d=dlg(`<div class="dp">${slipHtml(s)}<div class="row end noprint" style="padding:0 24px 16px"><button class="btn" id="pp">Print / Save as PDF</button><button class="btn o" id="cl">Close</button></div></div>`,true);$('#cl',d).onclick=()=>d.close();$('#pp',d).onclick=()=>window.print()}
-function slipHtml(s){const d=s.data,L=side=>d.lines.filter(l=>l.side===side),row=l=>`<tr><td>${esc(l.label)}</td><td class="num">${money(l.amount)}</td></tr>`;
-  return `<div class="printable ps"><div class="hd"><div><h3>${esc(d.company)}</h3><div class="mu">PAYSLIP · ${esc(d.period.name)}</div></div><img src="${LOGO}" alt=""></div>
-  <dl class="kv"><dt>Employee</dt><dd>${esc(d.employee.name)}</dd><dt>Employee ID</dt><dd>${esc(d.employee.employee_no||'—')}</dd><dt>Department</dt><dd>${esc(d.employee.department||'—')}</dd><dt>Job title</dt><dd>${esc(d.employee.title||'—')}</dd><dt>Pay period</dt><dd>${fdate(d.period.start)} – ${fdate(d.period.end)}</dd><dt>Payment date</dt><dd>${fdate(d.period.pay_date)}</dd></dl>
-  <h4>Earnings</h4><table>${L('earning').map(row).join('')||'<tr><td class="mu">None</td><td></td></tr>'}<tr><td><b>Gross earnings</b></td><td class="num"><b>${money(d.gross)}</b></td></tr></table>
-  <h4>Deductions</h4><table>${L('deduction').map(row).join('')||'<tr><td class="mu">None</td><td></td></tr>'}<tr><td><b>Total deductions</b></td><td class="num"><b>${money(d.deductions)}</b></td></tr></table>
-  <h3 style="display:flex;justify-content:space-between;border-top:2px solid var(--tx);margin-top:14px;padding-top:10px"><span>NET PAY</span><span>${money(d.net)}</span></h3>
-  ${L('employer').length?`<h4>Employer contributions (not deducted from pay)</h4><table>${L('employer').map(row).join('')}</table>`:''}<p class="mu" style="margin-top:18px;font-size:12px">System-generated payslip. Generated ${fmt(s.generated_at)}.</p></div>`}
+
+const SLIPCSS=`.slip{font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--tx,#111);padding:26px}
+.slip .top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:16px;border-bottom:3px solid var(--tx,#111)}
+.slip .top h2{margin:0;font-size:21px;letter-spacing:.05em}.slip .tag{margin-top:2px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mu,#666)}
+.slip .top img{width:54px;height:54px;border-radius:50%;flex:none}
+.slip .info{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;margin:16px 0 4px}
+.slip .info div{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--bd,#e3e3e3)}.slip .info span{color:var(--mu,#666)}.slip .info b{font-weight:600;text-align:right}
+.slip h4{margin:22px 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu,#666)}
+.slip table{width:100%;border-collapse:collapse;break-inside:avoid}.slip td{padding:9px 8px;border-bottom:1px solid var(--bd,#e3e3e3);vertical-align:top}
+.slip td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.slip tr.tot td{font-weight:700;border-bottom:0;border-top:1.5px solid var(--tx,#111);background:rgba(127,127,127,.09)}
+.slip .net{display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding:16px 20px;border-radius:10px;background:#111;color:#fff;font-size:19px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
+.slip .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:30px;padding-top:10px;border-top:1px solid var(--bd,#e3e3e3);font-size:11px;color:var(--mu,#666)}
+@media(max-width:560px){.slip{padding:16px}.slip .info{grid-template-columns:1fr}}`;
+document.head.insertAdjacentHTML('beforeend','<style>'+SLIPCSS+'</style>');
+function printDoc(title,body,css){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.srcdoc=`<!doctype html><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4;margin:0}body{margin:0;padding:14mm 15mm;background:#fff;color:#111;-webkit-print-color-adjust:exact}${css}</style>${body}`;
+  const old=document.title,done=()=>{document.title=old;setTimeout(()=>f.remove(),500)};
+  f.onload=()=>{document.title=title;const w=f.contentWindow;w.addEventListener('afterprint',done);setTimeout(()=>{w.focus();w.print()},150)};document.body.append(f)}
+function slipDlg(s){const d=dlg(`<div class="dp">${slipHtml(s)}<div class="row end noprint" style="padding:0 24px 16px"><button class="btn" id="pp">Print / Save as PDF</button><button class="btn o" id="cl">Close</button></div></div>`,true);$('#cl',d).onclick=()=>d.close();$('#pp',d).onclick=()=>{const x=s.data;printDoc(`Payslip - ${x.employee.name} - ${x.period.name}`,slipHtml(s),SLIPCSS+'.slip{padding:0}')}}
+function slipHtml(s){const d=s.data,L=side=>d.lines.filter(l=>l.side===side),row=l=>`<tr><td>${esc(l.label)}</td><td>${money(l.amount)}</td></tr>`,none='<tr><td class="mu">None</td><td></td></tr>',
+  info=[['Employee',d.employee.name],['Employee ID',d.employee.employee_no||'—'],['Department',d.employee.department||'—'],['Job title',d.employee.title||'—'],['Pay period',`${fdate(d.period.start)} – ${fdate(d.period.end)}`],['Payment date',fdate(d.period.pay_date)]];
+  return `<div class="slip"><div class="top"><div><h2>${esc(d.company)}</h2><div class="tag">Payslip · ${esc(d.period.name)}</div></div><img src="${LOGO}" alt=""></div>
+  <div class="info">${info.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  <h4>Earnings</h4><table>${L('earning').map(row).join('')||none}<tr class="tot"><td>Gross earnings</td><td>${money(d.gross)}</td></tr></table>
+  <h4>Deductions</h4><table>${L('deduction').map(row).join('')||none}<tr class="tot"><td>Total deductions</td><td>${money(d.deductions)}</td></tr></table>
+  <div class="net"><span>NET PAY</span><span>${money(d.net)}</span></div>
+  ${L('employer').length?`<h4>Employer contributions (not deducted from pay)</h4><table>${L('employer').map(row).join('')}</table>`:''}
+  <div class="foot"><span>Confidential. System-generated payslip, no signature required.</span><span>Generated ${fmt(s.generated_at)}</span></div></div>`}
 async function vSalary(host){host.innerHTML=head('Payslips','Your payslips and payments')+'<div id="sl"></div>';
   const t=[['my','My payslips',async p=>{
     const[sl,cp,pay]=await Promise.all([ok(sb.from('payslips').select('*,payroll_items(payment_status)').eq('user_id',me.id).order('generated_at',{ascending:false})),ok(sb.from('compensation_profiles').select('*').eq('user_id',me.id).order('effective_from',{ascending:false}).limit(1)),ok(sb.from('payment_records').select('*').eq('user_id',me.id).order('paid_on',{ascending:false}))]);
@@ -702,7 +723,8 @@ const REP=[
  {id:'head',l:'Headcount',ok:()=>staff()||finRole(),run:async(f,t,d)=>({name:'headcount',rows:C.people.filter(p=>p.company_id&&(!d||p.department_id===d)),cols:[{l:'Employee',k:'full_name'},{l:'ID',k:'employee_no'},{l:'Department',v:x=>x.departments?.name||''},{l:'Title',k:'job_title'},{l:'Status',k:'status',r:x=>bdg(x.status)},{l:'Joined',k:'joined_on'}]})}];
 async function vReports(host){await load(true);const av=REP.filter(r=>r.ok());
   host.innerHTML=head('Reports','Respects your permissions. Export to CSV or print / save as PDF.')+`<div class="card noprint"><div class="row"><select id="rt">${av.map(r=>`<option value="${r.id}">${r.l}</option>`).join('')}</select><label class="mu">From <input type="date" id="rf" value="${monthStart()}" style="width:auto"></label><label class="mu">To <input type="date" id="rto" value="${todayMY()}" style="width:auto"></label><select id="rd"><option value="">All departments</option>${dopt().map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('')}</select><select id="re"><option value="">All employees</option>${popt().map(([a,b])=>`<option value="${a}">${esc(b)}</option>`).join('')}</select><button class="btn" id="rr">Run report</button><button class="btn o" id="rp">Print / PDF</button></div></div><div class="card printable" id="ro"><div class="empty">Choose a report and press “Run report”.</div></div>`;
-  $('#rp').onclick=()=>{const o=$('#ro',host);if(o.full){o.full(true);addEventListener('afterprint',()=>o.full(false),{once:true})}window.print()};
+  $('#rp').onclick=()=>{const o=$('#ro',host);if(!o.full)return toast('Run a report first',1);o.full(true);const t=$('table',o)?.outerHTML;o.full(false);if(!t)return toast('Nothing to print',1);
+    const n=$('#rt').selectedOptions[0].textContent;printDoc(n,`<h2 style="margin:0 0 4px">${esc(n)}</h2><p style="margin:0 0 14px;color:#666;font-size:12px">${esc($('#rf').value)} to ${esc($('#rto').value)} · generated ${fmt(new Date())}</p>${t}`,'table{width:100%;border-collapse:collapse;font:12px/1.4 Arial,sans-serif}th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#555;border-bottom:2px solid #111;padding:6px}td{padding:6px;border-bottom:1px solid #ddd}th.num,td.num{text-align:right}tr{break-inside:avoid}thead{display:table-header-group}button,input,select{display:none}')};
   $('#rr').onclick=async()=>{const def=av.find(r=>r.id===$('#rt').value),f=$('#rf').value,t=$('#rto').value;if(!f||!t||t<f)return toast('Choose a valid date range',1);const o=$('#ro');o.innerHTML=skel();
     try{const r=await def.run(f,t,$('#rd').value,$('#re').value);o.innerHTML=`<h2>${esc(def.l)} · ${f} to ${t}</h2><div id="rtb"></div>`;const opt={csv:`${r.name}-${f}-${t}`,ps:25,empty:'No data for these filters.'},tb=dt($('#rtb',o),r.cols,r.rows,opt);o.full=on=>{opt.noPage=on;tb.draw()}}catch(e){errBox(o,e)}}}
 
