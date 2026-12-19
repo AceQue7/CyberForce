@@ -158,6 +158,14 @@ main{margin:0 auto;max-width:1400px;width:100%}
 .top{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:20;margin:0 0 16px;padding:6px 8px;gap:10px;border:1px solid var(--edge);border-radius:20px;box-shadow:var(--sh),inset 0 1px 0 var(--hi)}
 .top .ham{border-radius:14px;width:40px;height:40px;box-shadow:none}.top .crumb{font-size:14px;font-weight:600;color:var(--tx)}.top #qf{border-radius:12px;min-height:36px}
 @media(max-width:900px){main{padding-top:calc(10px + env(safe-area-inset-top))}}
+dialog{background:radial-gradient(280px circle at var(--mx,-999px) var(--my,-999px),var(--spec),transparent 62%),var(--pop)}
+@media(max-width:900px){
+aside{background:linear-gradient(135deg,var(--lga),var(--lgb)),var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;height:100dvh;overscroll-behavior:contain}
+nav{overscroll-behavior:contain}html:has(body.drawer){overflow:hidden}
+.tb{flex-wrap:wrap}.tb select{flex:1 1 42%;min-width:0}.tb>.btn,.tb .btn.o{flex:1 1 100%}
+.pane{min-width:0}dialog{width:calc(100% - 20px);max-width:none;margin:auto}
+}
+@media(max-width:380px){.hero h2{font-size:22px}.greet{padding:16px}.qa button{padding:8px 12px}.lclock{font-size:30px}.kpi{padding:10px}h1{font-size:18px}}
 @media print{:root{--bg:#fff;--glass:#fff;--sf:#fff;--pop:#fff;--tx:#000;--mu:#555;--bd:#ccc;--edge:#ccc;--sh:none}body::before{display:none}*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body *{visibility:hidden}.printable,.printable *{visibility:visible}.printable{position:absolute;left:0;top:0;width:100%;box-shadow:none}dialog{border:0;max-height:none;overflow:visible;box-shadow:none}.noprint{display:none!important}}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
