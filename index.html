@@ -136,8 +136,7 @@ nav{position:relative}nav a{position:relative;z-index:1}nav a.on,nav a.on:hover{
 :root{--spec:rgba(255,255,255,.75);--lga:rgba(255,255,255,.66);--lgb:rgba(255,255,255,.28);--hi:rgba(255,255,255,.95);--hi2:rgba(255,255,255,.32)}
 :root[data-t=dark]{--spec:rgba(255,255,255,.17);--lga:rgba(255,255,255,.11);--lgb:rgba(255,255,255,.03);--hi:rgba(255,255,255,.22);--hi2:rgba(255,255,255,.04)}
 .gl,.card,aside,.kpi,dialog,.auth.split,.top{background:radial-gradient(280px circle at var(--mx,-999px) var(--my,-999px),var(--spec),transparent 62%),linear-gradient(135deg,var(--lga),var(--lgb));-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);box-shadow:var(--sh),inset 0 1px 0 var(--hi),inset 0 0 24px var(--hi2)}
-aside,.top,.auth.split{-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:url(#lgf) blur(18px) saturate(190%)}
-.top{border-bottom:0}
+aside,.auth.split{-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:url(#lgf) blur(18px) saturate(190%)}
 .bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}.bgfx i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);opacity:.9}
 .bgfx i:nth-child(1){background:var(--o3);left:-12vmax;top:-10vmax}.bgfx i:nth-child(2){background:var(--o1);right:-10vmax;top:18vh}.bgfx i:nth-child(3){background:var(--o2);left:30vw;bottom:-22vmax}
 .btn:not(.o):not(.d){box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px rgba(8,11,18,.25)}.btn{transition:transform .15s,background .15s,box-shadow .15s}.btn:active{transform:scale(.96)}
@@ -155,6 +154,10 @@ aside,.top,.auth.split{-webkit-backdrop-filter:blur(18px) saturate(190%);backdro
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes grow{from{transform:scaleY(0)}}@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
 @media(prefers-reduced-motion:no-preference){.bgfx i{animation:drift 24s ease-in-out infinite alternate}.bgfx i:nth-child(2){animation-duration:30s;animation-delay:-8s}.bgfx i:nth-child(3){animation-duration:36s;animation-delay:-15s}.bar{animation:grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms)}}
 @media(prefers-reduced-motion:reduce){.hero::after{animation:none}}
+main{margin:0 auto;max-width:1400px;width:100%}
+.top{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:20;margin:0 0 16px;padding:6px 8px;gap:10px;border:1px solid var(--edge);border-radius:20px;box-shadow:var(--sh),inset 0 1px 0 var(--hi)}
+.top .ham{border-radius:14px;width:40px;height:40px;box-shadow:none}.top .crumb{font-size:14px;font-weight:600;color:var(--tx)}.top #qf{border-radius:12px;min-height:36px}
+@media(max-width:900px){main{padding-top:calc(10px + env(safe-area-inset-top))}}
 @media print{:root{--bg:#fff;--glass:#fff;--sf:#fff;--pop:#fff;--tx:#000;--mu:#555;--bd:#ccc;--edge:#ccc;--sh:none}body::before{display:none}*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body *{visibility:hidden}.printable,.printable *{visibility:visible}.printable{position:absolute;left:0;top:0;width:100%;box-shadow:none}dialog{border:0;max-height:none;overflow:visible;box-shadow:none}.noprint{display:none!important}}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
