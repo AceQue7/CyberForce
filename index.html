@@ -132,6 +132,29 @@ nav{position:relative}nav a{position:relative;z-index:1}nav a.on,nav a.on:hover{
 .hero{animation:morph 9s ease-in-out infinite}.hero i{animation:float 7s ease-in-out infinite}.hero .o2{animation-duration:10s}.hero .o3{animation-delay:-3s}
 .pane>*,.hero .ht{animation:up .5s cubic-bezier(.2,.8,.2,1) both}.pane>:nth-child(2){animation-delay:.05s}.pane>:nth-child(3){animation-delay:.1s}.pane>:nth-child(4){animation-delay:.15s}.pane>:nth-child(5){animation-delay:.2s}.hero .ht{animation-delay:.15s}
 #main>div>*{animation:up .45s cubic-bezier(.2,.8,.2,1) both}#main>div>:nth-child(2),.grid>:nth-child(2){animation-delay:.05s}#main>div>:nth-child(3),.grid>:nth-child(3){animation-delay:.1s}#main>div>:nth-child(4),.grid>:nth-child(4){animation-delay:.15s}#main>div>:nth-child(n+5),.grid>:nth-child(n+5){animation-delay:.2s}}
+/* ===== liquid glass ===== */
+:root{--spec:rgba(255,255,255,.75);--lga:rgba(255,255,255,.66);--lgb:rgba(255,255,255,.28);--hi:rgba(255,255,255,.95);--hi2:rgba(255,255,255,.32)}
+:root[data-t=dark]{--spec:rgba(255,255,255,.17);--lga:rgba(255,255,255,.11);--lgb:rgba(255,255,255,.03);--hi:rgba(255,255,255,.22);--hi2:rgba(255,255,255,.04)}
+.gl,.card,aside,.kpi,dialog,.auth.split,.top{background:radial-gradient(280px circle at var(--mx,-999px) var(--my,-999px),var(--spec),transparent 62%),linear-gradient(135deg,var(--lga),var(--lgb));-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);box-shadow:var(--sh),inset 0 1px 0 var(--hi),inset 0 0 24px var(--hi2)}
+aside,.top,.auth.split{-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:url(#lgf) blur(18px) saturate(190%)}
+.top{border-bottom:0}
+.bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}.bgfx i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);opacity:.9}
+.bgfx i:nth-child(1){background:var(--o3);left:-12vmax;top:-10vmax}.bgfx i:nth-child(2){background:var(--o1);right:-10vmax;top:18vh}.bgfx i:nth-child(3){background:var(--o2);left:30vw;bottom:-22vmax}
+.btn:not(.o):not(.d){box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px rgba(8,11,18,.25)}.btn{transition:transform .15s,background .15s,box-shadow .15s}.btn:active{transform:scale(.96)}
+.hero i{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);box-shadow:inset 10px 12px 26px rgba(255,255,255,.28),inset -14px -18px 32px rgba(0,0,0,.35)}
+.hero::after{content:"";position:absolute;inset:-30%;background:conic-gradient(from 0deg at 70% 60%,transparent,rgba(255,255,255,.10),transparent 40%);animation:spin 14s linear infinite;pointer-events:none}
+.greet{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:22px 24px;margin-bottom:14px;border-radius:22px}.greet small{color:var(--mu);letter-spacing:.14em;text-transform:uppercase;font-size:11px}.greet h2{margin:4px 0;font-size:clamp(22px,3.4vw,30px)}.greet p{margin:0;color:var(--mu)}
+.lclock{font-size:clamp(32px,5vw,46px);font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.lclock span{color:var(--mu);font-size:.5em;margin-left:2px}
+.qa{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.qa button{border-radius:99px;padding:9px 16px;min-height:40px;border:1px solid var(--edge);color:var(--tx);cursor:pointer;font:inherit;font-weight:500;background:radial-gradient(160px circle at var(--mx,-999px) var(--my,-999px),var(--spec),transparent 70%),linear-gradient(135deg,var(--lga),var(--lgb));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 var(--hi),0 4px 14px rgba(20,28,50,.08);transition:transform .15s}.qa button:hover{transform:translateY(-2px)}.qa button:active{transform:scale(.96)}
+.insg{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}.insg>.card{margin:0}@media(max-width:800px){.insg{grid-template-columns:1fr}}
+.wk{position:relative;display:flex;align-items:flex-end;gap:10px;height:150px;margin-top:14px}.wk>div:not(.tgt){flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;font-size:11px;color:var(--mu)}
+.bar{width:100%;max-width:44px;height:var(--h);min-height:3px;border-radius:12px 12px 5px 5px;background:color-mix(in srgb,var(--tx) 22%,transparent);box-shadow:inset 0 1px 0 var(--hi);transform-origin:bottom}.bar.t{background:linear-gradient(var(--tx),color-mix(in srgb,var(--tx) 60%,transparent))}
+.tgt{position:absolute;height:0;left:0;right:0;border-top:1px dashed var(--mu);opacity:.55}.tgt span{position:absolute;right:0;top:-16px;font-size:10px;color:var(--mu)}
+.dn{display:flex;align-items:center;gap:18px;margin-top:14px;flex-wrap:wrap}.dnr{position:relative;width:112px;height:112px;flex:none;border-radius:50%;background:var(--cg);-webkit-mask:radial-gradient(circle 37px,transparent 97%,#000 100%);mask:radial-gradient(circle 37px,transparent 97%,#000 100%)}
+.dnc{position:absolute;top:0;left:0;width:112px;text-align:center;font-weight:650;font-size:22px;line-height:112px}.dnl{display:grid;gap:6px;font-size:13px}.dnl i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes grow{from{transform:scaleY(0)}}@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+@media(prefers-reduced-motion:no-preference){.bgfx i{animation:drift 24s ease-in-out infinite alternate}.bgfx i:nth-child(2){animation-duration:30s;animation-delay:-8s}.bgfx i:nth-child(3){animation-duration:36s;animation-delay:-15s}.bar{animation:grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms)}}
+@media(prefers-reduced-motion:reduce){.hero::after{animation:none}}
 @media print{:root{--bg:#fff;--glass:#fff;--sf:#fff;--pop:#fff;--tx:#000;--mu:#555;--bd:#ccc;--edge:#ccc;--sh:none}body::before{display:none}*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body *{visibility:hidden}.printable,.printable *{visibility:visible}.printable{position:absolute;left:0;top:0;width:100%;box-shadow:none}dialog{border:0;max-height:none;overflow:visible;box-shadow:none}.noprint{display:none!important}}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
@@ -878,6 +901,27 @@ VIEWS.dash.fn=async m=>{await dash0(m);
   t.oninput=()=>{try{localStorage.setItem(key,t.value)}catch{}};
   m.append(box)};
 
+/* Dashboard 2: greeting, quick actions, weekly hours, task donut */
+const dash1=VIEWS.dash.fn;
+VIEWS.dash.fn=async m=>{await dash1(m);if(view!=='dash')return;
+  const now=new Date(),H=+now.toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour:'numeric',hour12:false})%24,gr=H<12?'Good morning':H<18?'Good afternoon':'Good evening';
+  const hero=document.createElement('div');hero.innerHTML=`<div class="card greet"><div><small>${now.toLocaleDateString('en-GB',{timeZone:'Asia/Kuala_Lumpur',weekday:'long',day:'numeric',month:'long',year:'numeric'})}</small><h2>${gr}, ${esc((me.full_name||'').split(' ')[0])}</h2><p>${esc(me.job_title||roles.join(', ')||'Have a productive day')}</p></div><div class="lclock" id="lk"></div></div>
+  <div class="qa">${[['leave','Apply leave'],['tasks','My tasks'],['comm','Report a sale'],['salary','Payslips'],['guide','Guide'],['team','Team']].filter(([id])=>VIEWS[id]?.ok()).map(([id,l])=>`<button type="button" data-go="${id}">${l}</button>`).join('')}</div>`;
+  m.prepend(...hero.childNodes);$$('.qa [data-go]',m).forEach(b=>b.onclick=()=>go(b.dataset.go));
+  const lk=$('#lk',m),tick=()=>{if(!lk.isConnected)return clearInterval(iv);const t=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kuala_Lumpur'}).split(':');lk.innerHTML=`${t[0]}:${t[1]}<span>:${t[2]}</span>`},iv=setInterval(tick,1000);tick();
+  const row=document.createElement('div');row.className='insg';row.innerHTML='<div class="card"><h2>My week</h2><div class="mu">Loading…</div></div><div class="card"><h2>My tasks</h2><div class="mu">Loading…</div></div>';
+  ($('#clk',m)||m.firstChild).after(row);
+  const from=new Date(Date.now()-7*864e5).toISOString(),[ev,tk]=await Promise.all([ok(sb.from('attendance_events').select('event_type,occurred_at').eq('user_id',me.id).gte('occurred_at',from).order('occurred_at')),ok(sb.from('task_assignees').select('tasks(status,due_at)').eq('user_id',me.id))]);
+  if(!row.isConnected)return;
+  const key=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'}),days=[...Array(7)].map((_,i)=>key(Date.now()-(6-i)*864e5)),mins=Object.fromEntries(days.map(d=>[d,0]));
+  let st=null;for(const e of ev||[]){const x=new Date(e.occurred_at);if(e.event_type==='clock_in'||e.event_type==='break_end')st=x;else if(st){const k=key(st);if(k in mins)mins[k]+=(x-st)/6e4;st=null}}
+  if(st&&key(st)in mins)mins[key(st)]+=(Date.now()-st)/6e4;
+  const max=Math.max(480,...Object.values(mins)),tot=Object.values(mins).reduce((a,b)=>a+b,0),worked=Object.values(mins).filter(v=>v>0).length;
+  $('.card',row).innerHTML=`<div class="row"><h2 class="sp">My week</h2><span class="mu">${hmin(Math.round(tot))} total${worked?' · avg '+hmin(Math.round(tot/worked))+'/day':''}</span></div><div class="wk"><div class="tgt" style="bottom:calc(${480/max*100}% * .78 + 22px)"><span>8h</span></div>${days.map((d,i)=>`<div title="${hmin(Math.round(mins[d]))}"><i class="bar${i===6?' t':''}" style="--h:${Math.round(mins[d]/max*78)}%;--i:${i}"></i>${new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short'})}</div>`).join('')}</div>`;
+  const T=(tk||[]).map(x=>x.tasks).filter(t=>t&&t.status!=='cancelled'),n=T.length,done=T.filter(t=>t.status==='completed').length,prog=T.filter(t=>/progress/.test(t.status)).length,todo=n-done-prog,over=T.filter(t=>t.status!=='completed'&&t.due_at&&new Date(t.due_at)<new Date()).length,p=v=>n?v/n*100:0,a=p(done),b=a+p(prog);
+  $$('.card',row)[1].innerHTML=`<h2>My tasks</h2>${n?`<div class="dn"><div style="position:relative"><div class="dnr" style="--cg:conic-gradient(var(--tx) 0 ${a}%,color-mix(in srgb,var(--tx) 50%,transparent) ${a}% ${b}%,color-mix(in srgb,var(--tx) 16%,transparent) ${b}% 100%)"></div><div class="dnc">${Math.round(a)}%</div></div><div class="dnl"><span><i style="background:var(--tx)"></i>Done ${done}</span><span><i style="background:color-mix(in srgb,var(--tx) 50%,transparent)"></i>In progress ${prog}</span><span><i style="background:color-mix(in srgb,var(--tx) 16%,transparent)"></i>To do ${todo}</span>${over?`<span style="color:var(--er)">${over} overdue</span>`:''}</div></div>`:'<div class="empty">No tasks yet.</div>'}`};
+document.addEventListener('pointermove',e=>{const t=e.target.closest?.('.card,.kpi,.qa button,aside,dialog,.top,.auth.split');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--mx',e.clientX-r.left+'px');t.style.setProperty('--my',e.clientY-r.top+'px')},{passive:true});
+document.body.insertAdjacentHTML('afterbegin','<div class="bgfx"><i></i><i></i><i></i></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lgf" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".010" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
 /* Quick search: Ctrl+K */
 function quickFind(){
   if(!$('aside')||$('dialog'))return;
